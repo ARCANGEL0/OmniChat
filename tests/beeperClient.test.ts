@@ -1,0 +1,62 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BeeperClient } from '../src/services/beeperClient';
+import { BeeperApiError } from '../src/services/beeperErrors';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const config = { baseUrl: 'https://beeper.example.test/v1/', token: 'secret-token' };
+
+describe('BeeperClient archive boundary', () => {
+  it.each([
+    [true, 'archive'],
+    [false, 'unarchive'],
+  ])('sends the explicit archived=%s mutation to %s a chat', async archived => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new BeeperClient(config);
+
+    await client.setChatArchived('chat/with spaces', archived);
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://beeper.example.test/v1/chats/chat%2Fwith%20spaces/archive');
+    expect(init.method).toBe('POST');
+    expect(init.headers.Authorization).toBe('Bearer secret-token');
+    expect(JSON.parse(init.body)).toEqual({ archived });
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
+describe('BeeperClient safe errors and configuration', () => {
+  it('rejects a blank server instead of silently selecting a personal or implicit server', () => {
+    expect(() => new BeeperClient({ baseUrl: ' ', token: 'token' }))
+      .toThrowError(/server URL is required/i);
+  });
+
+  it('redacts credentials, response bodies, and token-bearing URLs', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
+      'private response body secret-token',
+      { status: 401, statusText: 'Unauthorized' },
+    )));
+    const client = new BeeperClient({ baseUrl: 'https://beeper.example.test/?access_token=secret-token', token: 'secret-token' });
+
+    const error = await client.getInfo().catch(value => value);
+    expect(error).toBeInstanceOf(BeeperApiError);
+    expect(error.kind).toBe('unauthorized');
+    expect(error.message).not.toContain('secret-token');
+    expect(error.message).not.toContain('private response body');
+    expect(error.message).not.toContain('access_token');
+  });
+
+  it('classifies an aborted request as a timeout without leaking details', async () => {
+    vi.stubGlobal('fetch', vi.fn((_url, init: RequestInit) => new Promise((_resolve, reject) => {
+      init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    })));
+    const client = new BeeperClient({ ...config, timeoutMs: 1 });
+
+    const error = await client.getInfo().catch(value => value);
+    expect(error).toBeInstanceOf(BeeperApiError);
+    expect(error.kind).toBe('timeout');
+    expect(error.message).not.toContain('secret-token');
+  });
+});
