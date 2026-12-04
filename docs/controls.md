@@ -1,0 +1,23 @@
+# Controls and navigation
+
+## Phone
+
+1. Enter any reachable Beeper Desktop URL and approved-connection token, then select **Test and connect**.
+2. Choose an account in **Networks**. Duplicate protocols are labelled with their account identity.
+3. Use **Show archived / Show active** inside an account.
+4. Open a conversation to read and send text. Incoming messages are left; outgoing messages are right.
+5. **Archive chat / Unarchive chat** waits for Beeper confirmation. Failed changes leave the chat in its original workspace.
+6. Open speech settings to choose a provider, endpoint, key, model, and optional language.
+
+## Glasses
+
+- **Change app** returns to the account list.
+- Account tap opens that account's active chats.
+- Chat-list menu contains **Change app** and **Show archived** or **Show active**.
+- Conversation menu contains **Change app** and **Archive** or **Unarchive**.
+- Conversation tap starts recording; another tap stops. Messages stay visible while the composer shows microphone level and elapsed time.
+- After stopping choose **Send audio**, **Transcribe**, or **Cancel**. Nothing sends on stop alone.
+- Transcription review offers **Send text**, **Send audio**, **Record again**, and **Cancel**.
+- Inner double-tap goes back or cancels the current voice flow. Root double-tap invokes the system exit confirmation.
+
+If microphone close fails but audio exists, the same send/transcribe/cancel choices remain available. Provider or upload errors preserve the recording for fallback to audio or another attempt.
