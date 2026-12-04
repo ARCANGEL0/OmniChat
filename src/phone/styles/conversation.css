@@ -1,35 +1,36 @@
-.conversation-shell { width: min(900px, 100%); height: 100dvh; margin: auto; display: flex; flex-direction: column; background: var(--surface); border-inline: 1px solid #e7ebf0; }
-.conversation-header { min-height: 72px; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid #e9edf2; }
+.conversation-shell { width: min(900px,100%); height: 100dvh; margin: auto; display: flex; flex-direction: column; background: var(--surface); border-inline: 1px solid var(--line); }
+.conversation-header { min-height: 66px; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
 .conversation-person { display: flex; align-items: center; gap: 11px; min-width: 0; }
-.conversation-person h1 { margin: 0 0 3px; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.conversation-person p { margin: 0; color: var(--muted); font-size: .7rem; }
+.conversation-person h1 { margin: 0 0 3px; font-size: .96rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversation-person p { margin: 0; color: var(--muted); font-size: .68rem; }
 .conversation-header .quiet-button { font-size: .74rem; }
-.message-history { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 22px clamp(12px, 3vw, 28px); background: #f8f9fc; }
-.date-separator { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .68rem; margin: 24px 0; }
-.date-separator::before, .date-separator::after { content: ''; flex: 1; height: 1px; background: #e2e7ee; }
-.message-line { display: flex; margin: 8px 0; }
+.message-history { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 20px clamp(12px,3vw,26px) 4px; background: #0a1220; scrollbar-color: #344563 transparent; }
+.date-separator { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .66rem; margin: 22px 0; }
+.date-separator::before, .date-separator::after { content: ''; flex: 1; height: 1px; background: #22314a; }
+.message-line { display: flex; margin: 9px 0; }
 .message-line.outgoing { justify-content: flex-end; }
 .message-line.incoming { justify-content: flex-start; }
-.message-bubble { position: relative; width: fit-content; max-width: min(74%, 590px); padding: 11px 13px 7px; border-radius: 18px 18px 18px 5px; background: var(--surface); border: 1px solid #e3e8ef; color: var(--ink); box-shadow: 0 1px 1px rgba(23,32,43,.03); }
-.outgoing .message-bubble { border-radius: 18px 18px 5px 18px; background: var(--cobalt); border-color: var(--cobalt); color: white; }
-.message-bubble p { margin: 0 0 5px; font-size: .9rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-.message-bubble time { display: block; text-align: right; color: var(--muted); font-size: .62rem; }
-.outgoing .message-bubble time { color: #dbe4ff; }
-.message-sender { display: block; color: var(--cobalt-dark); font-size: .72rem; font-weight: 800; margin-bottom: 4px; }
+.message-bubble { position: relative; width: fit-content; max-width: min(74%,590px); padding: 11px 13px 7px; border-radius: 18px 18px 18px 5px; background: #141f31; border: 1px solid #2b3c57; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.outgoing .message-bubble { border-radius: 18px 18px 5px 18px; background: #3f5fd5; border-color: #3f5fd5; color: #f8faff; }
+.message-bubble p { margin: 0 0 5px; font-size: .89rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.message-bubble time { display: block; text-align: right; color: #8e9bb3; font-size: .61rem; }
+.outgoing .message-bubble time { color: #d6dfff; }
+.message-sender { display: block; color: #a9bcff; font-size: .71rem; font-weight: 800; margin-bottom: 4px; }
 .message-system { color: var(--muted); font-style: italic; }
 .message-image { display: block; max-width: 100%; max-height: 360px; object-fit: contain; border-radius: 12px; margin-bottom: 7px; }
-.message-audio { display: block; width: min(280px, 58vw); height: 40px; margin-bottom: 7px; }
+.message-audio { display: block; width: min(280px,58vw); height: 40px; margin-bottom: 7px; }
 .attachment-link { display: inline-block; color: inherit; text-decoration: underline; margin-bottom: 7px; }
-.composer { display: flex; align-items: flex-end; gap: 10px; padding: 14px 18px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #e2e7ee; background: var(--surface); }
-.composer .form-error { flex-basis: 100%; margin: 0; }
+.composer { position: sticky; bottom: 12px; z-index: 4; display: flex; align-items: flex-end; gap: 9px; margin: 10px 12px 12px; padding: 9px; border: 1px solid #304361; border-radius: 18px; background: #101b2d; box-shadow: 0 10px 28px rgba(0,0,0,.28); }
+.composer .form-error { flex-basis: 100%; margin: 0 4px; }
 .composer:has(.form-error) { flex-wrap: wrap; }
-.composer textarea { flex: 1; min-height: 46px; max-height: 130px; resize: vertical; border: 1px solid var(--line); border-radius: 15px; padding: 12px 14px; color: var(--ink); background: #f8f9fb; line-height: 1.45; }
-.send-button { min-width: 70px; background: var(--cobalt); color: white; }
+.composer textarea { flex: 1; min-height: 46px; max-height: 130px; resize: vertical; border: 1px solid transparent; border-radius: 12px; padding: 12px 13px; color: var(--ink); background: #0a1424; line-height: 1.45; }
+.composer textarea:focus { border-color: #4b6595; outline: none; }
+.send-button { min-width: 66px; background: var(--cobalt); color: #091126; border-radius: 12px; }
 @media (max-width: 640px) {
   .conversation-shell { border: 0; }
-  .conversation-header { padding: 10px 10px; gap: 5px; }
+  .conversation-header { padding: 9px 8px; gap: 5px; }
   .conversation-header .quiet-button { max-width: 84px; padding-inline: 8px; }
   .message-bubble { max-width: 84%; }
-  .composer { padding-inline: 10px; gap: 7px; }
-  .send-button { min-width: 60px; padding-inline: 10px; }
+  .composer { margin-inline: 9px; gap: 7px; padding: 8px; }
+  .send-button { min-width: 58px; padding-inline: 9px; }
 }
