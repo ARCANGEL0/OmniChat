@@ -12,14 +12,14 @@ async function json<T>(settings: SpeechSettings, url: string, init: RequestInit)
 async function deepgram(wav: Blob, settings: SpeechSettings): Promise<string> {
   const query = new URLSearchParams({ model: modelFor(settings), smart_format: 'true' });
   if (settings.language) query.set('language', settings.language); else query.set('detect_language', 'true');
-  const result = await json<any>(settings, `${providerPreset('deepgram')!.baseUrl}?${query}`, {
+  const result = await json<any>(settings, `${settings.baseUrl || providerPreset('deepgram')!.baseUrl}?${query}`, {
     method: 'POST', headers: { Authorization: `Token ${settings.token}`, 'Content-Type': 'audio/wav' }, body: wav,
   });
   return result?.results?.channels?.[0]?.alternatives?.[0]?.transcript ?? '';
 }
 
 async function elevenlabs(wav: Blob, settings: SpeechSettings): Promise<string> {
-  const result = await json<{ text?: string }>(settings, providerPreset('elevenlabs')!.baseUrl, {
+  const result = await json<{ text?: string }>(settings, settings.baseUrl || providerPreset('elevenlabs')!.baseUrl, {
     method: 'POST', headers: { 'xi-api-key': settings.token },
     body: speechForm({ file: wav, model_id: modelFor(settings), language_code: settings.language }),
   });
@@ -28,7 +28,7 @@ async function elevenlabs(wav: Blob, settings: SpeechSettings): Promise<string> 
 
 async function huggingface(wav: Blob, settings: SpeechSettings): Promise<string> {
   const model = modelFor(settings).split('/').map(encodeURIComponent).join('/');
-  const result = await json<{ text?: string }>(settings, `${providerPreset('huggingface')!.baseUrl}/${model}`, {
+  const result = await json<{ text?: string }>(settings, `${settings.baseUrl || providerPreset('huggingface')!.baseUrl}/${model}`, {
     method: 'POST', headers: { Authorization: `Bearer ${settings.token}`, 'Content-Type': 'audio/wav' }, body: wav,
   });
   return result.text ?? '';
@@ -36,7 +36,7 @@ async function huggingface(wav: Blob, settings: SpeechSettings): Promise<string>
 
 async function assemblyai(wav: Blob, settings: SpeechSettings): Promise<string> {
   const headers = { Authorization: settings.token };
-  const base = providerPreset('assemblyai')!.baseUrl;
+  const base = settings.baseUrl || providerPreset('assemblyai')!.baseUrl;
   const upload = await json<{ upload_url: string }>(settings, `${base}/v2/upload`, { method: 'POST', headers, body: wav });
   const job = await json<{ id: string }>(settings, `${base}/v2/transcript`, {
     method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
@@ -51,7 +51,7 @@ async function assemblyai(wav: Blob, settings: SpeechSettings): Promise<string> 
 
 async function gladia(wav: Blob, settings: SpeechSettings): Promise<string> {
   const headers = { 'x-gladia-key': settings.token };
-  const base = providerPreset('gladia')!.baseUrl;
+  const base = settings.baseUrl || providerPreset('gladia')!.baseUrl;
   const upload = await json<{ audio_url: string }>(settings, `${base}/v2/upload`, { method: 'POST', headers, body: speechForm({ audio: wav }) });
   const job = await json<{ id: string }>(settings, `${base}/v2/pre-recorded`, {
     method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
@@ -66,7 +66,7 @@ async function gladia(wav: Blob, settings: SpeechSettings): Promise<string> {
 
 async function speechmatics(wav: Blob, settings: SpeechSettings): Promise<string> {
   const headers = { Authorization: `Bearer ${settings.token}` };
-  const base = providerPreset('speechmatics')!.baseUrl;
+  const base = settings.baseUrl || providerPreset('speechmatics')!.baseUrl;
   const config = { type: 'transcription', transcription_config: { language: settings.language || 'en', operating_point: modelFor(settings) } };
   const job = await json<{ id: string }>(settings, base, { method: 'POST', headers, body: speechForm({ data_file: wav, config: JSON.stringify(config) }) });
   await poll(settings, async () => {

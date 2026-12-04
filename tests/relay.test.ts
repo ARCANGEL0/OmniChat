@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createRelay } from '../relay/worker.js';
 
 const env = { RELAY_TOKEN: 'secret-token', ALLOWED_TARGETS: '["https://beeper.example"]' };
@@ -25,6 +27,13 @@ describe('Cloudflare relay', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('https://beeper.example/v1/info?detail=1');
     expect(init.headers.get('Authorization')).toBe('Bearer secret-token');
+  });
+
+  it('ships a parseable ALLOWED_TARGETS example', () => {
+    const toml = readFileSync(resolve(process.cwd(), 'relay/wrangler.toml.example'), 'utf8');
+    const match = toml.match(/^ALLOWED_TARGETS\s*=\s*(".+")$/m);
+    expect(match).not.toBeNull();
+    expect(JSON.parse(JSON.parse(match![1]))).toEqual(['https://beeper.example']);
   });
 
   it('rejects arbitrary upstreams and missing relay auth without leaking details', async () => {

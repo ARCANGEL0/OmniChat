@@ -52,7 +52,7 @@ describe('speech provider catalog', () => {
   it('uses Deepgram token auth and language detection', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ results: { channels: [{ alternatives: [{ transcript: 'Deepgram text' }] }] } }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
-    await expect(transcribe(wav, settings('deepgram', { model: 'nova-3' }))).resolves.toBe('Deepgram text');
+    await expect(transcribe(wav, settings('deepgram', { baseUrl: 'https://api.deepgram.com/v1/listen', model: 'nova-3' }))).resolves.toBe('Deepgram text');
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toContain('https://api.deepgram.com/v1/listen?');
     expect(url).toContain('model=nova-3');
@@ -67,7 +67,7 @@ describe('speech provider catalog', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'job-1' }), { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'completed', text: 'Queued text' }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
-    await expect(transcribe(wav, settings('assemblyai', { model: 'universal' }))).resolves.toBe('Queued text');
+    await expect(transcribe(wav, settings('assemblyai', { baseUrl: 'https://api.assemblyai.com', model: 'universal' }))).resolves.toBe('Queued text');
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(fetchMock.mock.calls[2][0]).toBe('https://api.assemblyai.com/v2/transcript/job-1');
   });
