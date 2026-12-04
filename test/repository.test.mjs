@@ -6,6 +6,7 @@ const manifest = JSON.parse(readFileSync(new URL('../app.json', import.meta.url)
 const setup = readFileSync(new URL('../src/phone/screens/SetupScreen.tsx', import.meta.url), 'utf8');
 const client = readFileSync(new URL('../src/services/beeperClient.ts', import.meta.url), 'utf8');
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
 
 test('repository is generic and does not hardcode a personal Beeper server', () => {
   assert.equal(manifest.name, 'OmniChat');
@@ -14,6 +15,13 @@ test('repository is generic and does not hardcode a personal Beeper server', () 
   assert.doesNotMatch(client, /DEFAULT_BASE_URL/);
   assert.doesNotMatch(readme, /100\.\d+\.\d+\.\d+/);
   assert.match(readme, /Setup starts blank/);
+});
+
+test('development log forwarding is gated and no automatic discovery is imported', () => {
+  assert.match(main, /if \(import\.meta\.env\.DEV\)/);
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(app, /findBeeperDesktop/);
+  assert.doesNotMatch(app, /clearFailedBeeperConnection/);
 });
 
 test('manifest requests only documented permissions and current SDK', () => {
