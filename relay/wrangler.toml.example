@@ -1,0 +1,8 @@
+name = "omnichat-relay"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# JSON array of exact upstream origins you own or are allowed to call.
+# Never include credentials in this file or in target URLs.
+ALLOWED_TARGETS = "[\"https://beeper.example\"]"

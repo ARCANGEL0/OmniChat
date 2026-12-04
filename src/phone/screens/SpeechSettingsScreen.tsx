@@ -1,33 +1,74 @@
 import { useState, type FormEvent } from 'react';
 import type { SpeechApiConfig } from '../../services';
+import { SPEECH_PROVIDERS, testProvider, type SpeechProviderId, type SpeechSettings } from '../../services/speech';
 
 interface SpeechSettingsScreenProps {
   config: SpeechApiConfig | null;
-  onSave(baseUrl: string, token: string, model: string): Promise<void>;
+  onSave(baseUrl: string, token: string, model: string, provider: SpeechProviderId, language: string): Promise<void>;
   onClose(): void;
 }
 
 export function SpeechSettingsScreen({ config, onSave, onClose }: SpeechSettingsScreenProps) {
-  const [baseUrl, setBaseUrl] = useState(config?.baseUrl ?? '');
+  const initialProvider = config?.provider ?? 'openai';
+  const initialPreset = SPEECH_PROVIDERS.find(provider => provider.id === initialProvider) ?? SPEECH_PROVIDERS[0];
+  const [provider, setProvider] = useState<SpeechProviderId>(initialProvider);
+  const [baseUrl, setBaseUrl] = useState(config?.baseUrl ?? initialPreset.baseUrl);
   const [token, setToken] = useState(config?.token ?? '');
-  const [model, setModel] = useState(config?.model ?? '');
-  const [error, setError] = useState('');
+  const [model, setModel] = useState(config?.model ?? initialPreset.defaultModel);
+  const [language, setLanguage] = useState(config?.language ?? '');
+  const [status, setStatus] = useState('');
+  const [pending, setPending] = useState(false);
+
+  const settings = (): SpeechSettings => ({ provider, baseUrl: baseUrl.trim(), token: token.trim(), model: model.trim(), language: language.trim().toLowerCase() });
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setPending(true);
+    setStatus('');
+    try {
+      const next = settings();
+      await onSave(next.baseUrl, next.token, next.model, next.provider, next.language);
+      setStatus('Speech settings saved.');
+    } catch {
+      setStatus('Settings could not be saved. Check the values and try again.');
+    } finally { setPending(false); }
+  }
+
   return (
     <main className="settings-shell">
       <button type="button" className="back-button" onClick={onClose}>← Back</button>
-      <header><span className="step-label">Voice</span><h1>Speech to text</h1><p>Configure your own OpenAI-compatible transcription endpoint. Provider presets arrive with the voice workflow.</p></header>
-      <form className="setup-form" onSubmit={async (event: FormEvent) => {
-        event.preventDefault(); setError('');
-        try { await onSave(baseUrl.trim(), token.trim(), model.trim()); } catch (reason) { setError(reason instanceof Error ? reason.message : 'Settings could not be saved'); }
-      }}>
-        <label htmlFor="speech-url">Transcription endpoint</label>
-        <input id="speech-url" type="url" required value={baseUrl} onChange={e => setBaseUrl(e.target.value)} placeholder="https://provider.example/v1" />
-        <label htmlFor="speech-token">Provider API key</label>
-        <input id="speech-token" type="password" value={token} onChange={e => setToken(e.target.value)} autoComplete="off" />
+      <header><span className="step-label">Voice</span><h1>Speech to text</h1><p>Choose who transcribes your recordings. Your audio goes only to the provider or custom endpoint you select.</p></header>
+      <form className="setup-form" onSubmit={save}>
+        <label htmlFor="speech-provider">Provider</label>
+        <select id="speech-provider" value={provider} onChange={event => {
+          const next = event.target.value as SpeechProviderId;
+          const preset = SPEECH_PROVIDERS.find(item => item.id === next)!;
+          setProvider(next);
+          setBaseUrl(preset.baseUrl);
+          setModel(preset.defaultModel);
+          setStatus('');
+        }}>
+          {SPEECH_PROVIDERS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
+        <label htmlFor="speech-url">{provider === 'custom' ? 'Full transcription endpoint' : 'Provider endpoint'}</label>
+        <input id="speech-url" type="url" required={provider === 'custom'} value={baseUrl} onChange={event => setBaseUrl(event.target.value)} placeholder="https://your-endpoint.example/v1/audio/transcriptions" spellCheck={false} />
+        <span className="field-hint">Custom endpoints use multipart OpenAI-compatible <code>/audio/transcriptions</code> requests.</span>
+        <label htmlFor="speech-token">API key (if required)</label>
+        <input id="speech-token" type="password" value={token} onChange={event => setToken(event.target.value)} autoComplete="off" spellCheck={false} />
         <label htmlFor="speech-model">Model</label>
-        <input id="speech-model" value={model} onChange={e => setModel(e.target.value)} placeholder="Provider default" />
-        {error && <p role="alert" className="form-error">{error}</p>}
-        <button className="primary-button" type="submit">Save speech settings</button>
+        <input id="speech-model" value={model} onChange={event => setModel(event.target.value)} placeholder="Provider default" spellCheck={false} />
+        <label htmlFor="speech-language">Language (optional)</label>
+        <input id="speech-language" value={language} onChange={event => setLanguage(event.target.value)} placeholder="Auto detect, or en, de, pt…" maxLength={8} spellCheck={false} />
+        {status && <p role="status" className="settings-status">{status}</p>}
+        <div className="stt-actions">
+          <button className="secondary-button" type="button" disabled={pending} onClick={async () => {
+            setPending(true); setStatus('Testing with one second of silence…');
+            try { const ms = await testProvider(settings()); setStatus(`Connection answered in ${(ms / 1000).toFixed(1)}s.`); }
+            catch (error) { setStatus(error instanceof Error ? error.message : 'Connection test failed.'); }
+            finally { setPending(false); }
+          }}>Test connection</button>
+          <button className="primary-button" type="submit" disabled={pending}>Save speech settings</button>
+        </div>
       </form>
     </main>
   );

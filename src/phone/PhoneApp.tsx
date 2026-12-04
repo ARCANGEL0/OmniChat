@@ -3,6 +3,7 @@ import { appStore } from '../state/appStore';
 import { loadPersistedRoute, savePersistedRoute } from '../state/persistence';
 import { BeeperClient, type BeeperAccount, type BeeperChat } from '../services/beeperClient';
 import { getConfig, saveConfig, type SpeechApiConfig } from '../services';
+import type { SpeechProviderId } from '../services/speech';
 import { SetupScreen } from './screens/SetupScreen';
 import { NetworksScreen } from './screens/NetworksScreen';
 import { ChatListScreen } from './screens/ChatListScreen';
@@ -19,7 +20,7 @@ interface PhoneAppProps {
   speechConfig: SpeechApiConfig | null;
   onConnect(baseUrl: string, token: string): Promise<boolean>;
   onLogout(): Promise<void>;
-  onSaveSpeech(baseUrl: string, token: string, model: string): Promise<void>;
+  onSaveSpeech(baseUrl: string, token: string, model: string, provider: SpeechProviderId, language: string): Promise<void>;
 }
 
 export function PhoneApp(props: PhoneAppProps) {
