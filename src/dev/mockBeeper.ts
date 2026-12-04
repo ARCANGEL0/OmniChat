@@ -1,0 +1,64 @@
+import type { Plugin } from 'vite';
+
+export function mockBeeper(): Plugin {
+  const accounts = [
+    { accountID: 'whatsapp-personal', network: 'WhatsApp', bridge: { id: 'local-whatsapp', provider: 'local', type: 'whatsapp' }, status: 'connected', user: { id: 'self-wa', fullName: 'Personal' } },
+    { accountID: 'discord-team', network: 'Discord', bridge: { id: 'discordgo', provider: 'cloud', type: 'discordgo' }, status: 'connected', user: { id: 'self-discord', fullName: 'Design team' } },
+    { accountID: 'telegram-main', network: 'Telegram', bridge: { id: 'telegram', provider: 'cloud', type: 'telegram' }, status: 'connected', user: { id: 'self-telegram', fullName: 'Personal' } },
+  ];
+  const chats = [
+    { id: 'maya', accountID: 'whatsapp-personal', title: 'Maya', type: 'single', participants: { items: [], hasMore: false, total: 0 }, lastActivity: '2026-12-04T10:00:00Z', unreadCount: 2, isArchived: false, isMuted: false, isPinned: false },
+    { id: 'alex', accountID: 'whatsapp-personal', title: 'Alex', type: 'single', participants: { items: [], hasMore: false, total: 0 }, lastActivity: '2026-12-03T10:00:00Z', unreadCount: 0, isArchived: false, isMuted: false, isPinned: false },
+    { id: 'old-chat', accountID: 'whatsapp-personal', title: 'Archived example', type: 'single', participants: { items: [], hasMore: false, total: 0 }, lastActivity: '2026-12-01T10:00:00Z', unreadCount: 0, isArchived: true, isMuted: false, isPinned: false },
+    { id: 'design-room', accountID: 'discord-team', title: 'Design review', type: 'group', participants: { items: [], hasMore: false, total: 4 }, lastActivity: '2026-12-04T09:00:00Z', unreadCount: 4, isArchived: false, isMuted: false, isPinned: false },
+    { id: 'telegram-news', accountID: 'telegram-main', title: 'Product notes', type: 'group', participants: { items: [], hasMore: false, total: 8 }, lastActivity: '2026-12-02T09:00:00Z', unreadCount: 0, isArchived: false, isMuted: false, isPinned: false },
+  ];
+  const messages = [
+    { id: 'm1', chatID: 'maya', accountID: 'whatsapp-personal', senderID: 'maya', senderName: 'Maya', timestamp: '2026-12-04T10:10:00Z', sortKey: '1', type: 'TEXT', text: 'Hey! Are we still on for the design review?', isSender: false },
+    { id: 'm2', chatID: 'maya', accountID: 'whatsapp-personal', senderID: 'self', senderName: 'Me', timestamp: '2026-12-04T10:12:00Z', sortKey: '2', type: 'TEXT', text: 'Absolutely. See you at six.', isSender: true },
+  ];
+  return {
+    name: 'omnichat-mock-beeper',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (process.env.OMNICHAT_MOCK_BEEPER !== '1' || !req.url?.startsWith('/v1/')) return next();
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+        res.setHeader('Content-Type', 'application/json');
+        if (req.method === 'OPTIONS') { res.statusCode = 204; res.end(); return; }
+        if (req.headers.authorization !== 'Bearer demo-token') { res.statusCode = 401; res.end('{}'); return; }
+        const path = req.url.split('?')[0];
+        if (path === '/v1/info') { res.end(JSON.stringify({ app: { version: 'fixture' } })); return; }
+        if (path === '/v1/accounts') { res.end(JSON.stringify({ accounts })); return; }
+        if (path === '/v1/chats') {
+          const query = new URL(req.url, 'http://fixture.local').searchParams;
+          const ids = query.getAll('accountIDs');
+          const items = ids.length ? chats.filter(chat => ids.includes(chat.accountID)) : chats;
+          res.end(JSON.stringify({ items, hasMore: false }));
+          return;
+        }
+        const messageMatch = path.match(/^\/v1\/chats\/([^/]+)\/messages$/);
+        if (messageMatch && req.method === 'GET') {
+          const chatID = decodeURIComponent(messageMatch[1]);
+          res.end(JSON.stringify({ items: messages.filter(message => message.chatID === chatID), hasMore: false }));
+          return;
+        }
+        const archiveMatch = path.match(/^\/v1\/chats\/([^/]+)\/archive$/);
+        if (archiveMatch && req.method === 'POST') {
+          let body = '';
+          req.on('data', (chunk: any) => { body += chunk; });
+          req.on('end', () => {
+            const archived = JSON.parse(body || '{}').archived === true;
+            const chat = chats.find(item => item.id === decodeURIComponent(archiveMatch[1]));
+            if (chat) chat.isArchived = archived;
+            res.end('{}');
+          });
+          return;
+        }
+        res.statusCode = 404;
+        res.end('{}');
+      });
+    },
+  };
+}

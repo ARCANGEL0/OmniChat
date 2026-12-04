@@ -1,0 +1,26 @@
+import { MenuContainerProperty, MenuItemProperty } from '@evenrealities/even_hub_sdk';
+import type { Route } from '../state/navigation';
+
+export const MENU_REFRESH = 1;
+export const MENU_CHANGE_APP = 100;
+export const MENU_TOGGLE_ARCHIVE = 101;
+export const MENU_ARCHIVE = 102;
+export const MENU_SEND_AUDIO = 200;
+export const MENU_TRANSCRIBE = 201;
+export const MENU_CANCEL = 202;
+export const MENU_SEND_TEXT = 203;
+export const MENU_RECORD_AGAIN = 204;
+
+const item = (itemName: string, itemID: number) => new MenuItemProperty({ itemName, itemID });
+
+export function menuFor(route: Route, state: { archived?: boolean } = {}): MenuContainerProperty {
+  if (route.name === 'networks') return new MenuContainerProperty({ menuItems: [item('Refresh', MENU_REFRESH)] });
+  if (route.name === 'chats') return new MenuContainerProperty({ menuItems: [
+    item('Change app', MENU_CHANGE_APP),
+    item(route.archived ? 'Show active' : 'Show archived', MENU_TOGGLE_ARCHIVE),
+  ] });
+  return new MenuContainerProperty({ menuItems: [
+    item('Change app', MENU_CHANGE_APP),
+    item(state.archived ? 'Unarchive' : 'Archive', MENU_ARCHIVE),
+  ] });
+}
