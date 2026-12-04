@@ -43,6 +43,7 @@ export function PhoneApp(props: PhoneAppProps) {
 
   useEffect(() => {
     if (!props.isAuthenticated || !props.accounts.length) return;
+    if (import.meta.env.DEV && import.meta.env.VITE_OMNICHAT_DEMO === '1') return;
     let cancelled = false;
     void loadPersistedRoute(async key => {
       const config = await getConfig();
