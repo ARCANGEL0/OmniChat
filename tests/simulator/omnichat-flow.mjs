@@ -28,8 +28,8 @@ async function waitMenuOpen() {
 async function waitRoute(route, screenshot) {
   for (let attempt = 0; attempt < 40; attempt++) {
     const entries = await logs();
-    const match = entries.find(entry => entry.id > lastLog && entry.message === `[OmniChat] render page ${route} ${arguments.length > 2 ? arguments[2] : ''}`.trim());
-    const latest = entries.filter(entry => entry.id > lastLog && entry.message.startsWith(`[OmniChat] render page ${route} `));
+    const match = entries.find(entry => entry.id > lastLog && entry.message.startsWith(`[OmniChat] native render complete ${route} `));
+    const latest = entries.filter(entry => entry.id > lastLog && entry.message.startsWith(`[OmniChat] native render complete ${route} `));
     if (match || latest.length) {
       lastLog = Math.max(lastLog, ...(match ? [match.id] : latest.map(entry => entry.id)));
       await shot(screenshot);
