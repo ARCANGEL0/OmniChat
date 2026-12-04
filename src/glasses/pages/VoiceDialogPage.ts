@@ -1,12 +1,12 @@
 import { ListContainerProperty, ListItemContainerProperty, MenuContainerProperty, TextContainerProperty } from '@evenrealities/even_hub_sdk';
 import { pageCount, type PageContract } from '../pageContract';
 
-export function buildVoiceDialogPage(): PageContract {
+export function buildVoiceDialogPage(notice = 'Choose what to do next'): PageContract {
   const page = {
     textObject: [new TextContainerProperty({
       containerID: 1, containerName: 'voice-title', xPosition: 80, yPosition: 28, width: 416, height: 72,
       borderWidth: 1, borderColor: 8, borderRadius: 8, paddingLength: 8,
-      content: 'Voice note recorded\nChoose what to do next', textColor: 4, zOrderIndex: 1,
+      content: `Voice note recorded\n${notice}`.slice(0, 160), textColor: 4, zOrderIndex: 1,
     })],
     listObject: [new ListContainerProperty({
       containerID: 2, containerName: 'voice-actions', xPosition: 96, yPosition: 112, width: 384, height: 132,

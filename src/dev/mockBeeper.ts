@@ -30,6 +30,8 @@ export function mockBeeper(): Plugin {
         if (req.headers.authorization !== 'Bearer demo-token') { res.statusCode = 401; res.end('{}'); return; }
         const path = req.url.split('?')[0];
         if (path === '/v1/info') { res.end(JSON.stringify({ app: { version: 'fixture' } })); return; }
+        if (path === '/v1/stt' && req.method === 'POST') { req.resume(); req.on('end', () => res.end(JSON.stringify({ text: 'Fixture transcript' }))); return; }
+        if (path === '/v1/assets/upload/base64' && req.method === 'POST') { req.resume(); req.on('end', () => res.end(JSON.stringify({ uploadID: 'fixture-upload', duration: 1 }))); return; }
         if (path === '/v1/accounts') { res.end(JSON.stringify({ accounts })); return; }
         if (path === '/v1/chats') {
           const query = new URL(req.url, 'http://fixture.local').searchParams;
@@ -39,6 +41,17 @@ export function mockBeeper(): Plugin {
           return;
         }
         const messageMatch = path.match(/^\/v1\/chats\/([^/]+)\/messages$/);
+        if (messageMatch && req.method === 'POST') {
+          let body = '';
+          req.on('data', (chunk: any) => { body += chunk; });
+          req.on('end', () => {
+            const payload = JSON.parse(body || '{}');
+            const chatID = decodeURIComponent(messageMatch[1]);
+            messages.push({ id: `sent-${messages.length}`, chatID, accountID: 'whatsapp-personal', senderID: 'self', senderName: 'Me', timestamp: new Date().toISOString(), sortKey: String(messages.length + 1), type: payload.attachment ? 'VOICE' : 'TEXT', text: payload.text || 'Voice note', isSender: true });
+            res.end(JSON.stringify({ pendingMessageID: `sent-${messages.length}` }));
+          });
+          return;
+        }
         if (messageMatch && req.method === 'GET') {
           const chatID = decodeURIComponent(messageMatch[1]);
           res.end(JSON.stringify({ items: messages.filter(message => message.chatID === chatID), hasMore: false }));

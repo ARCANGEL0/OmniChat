@@ -34,6 +34,11 @@ describe('glasses event navigation', () => {
     expect(reduceGlassesEvent({ kind: 'text', eventType: OsEventTypeList.DOUBLE_CLICK_EVENT }, conversationRoute)).toEqual({ type: 'back' });
   });
 
+  it('accepts system-level conversation taps from the simulator', () => {
+    expect(reduceGlassesEvent({ kind: 'system', eventType: OsEventTypeList.CLICK_EVENT }, conversationRoute))
+      .toEqual({ type: 'toggleRecording' });
+  });
+
   it('toggles recording from a conversation tap and reports scroll direction', () => {
     expect(reduceGlassesEvent({ kind: 'text', eventType: OsEventTypeList.CLICK_EVENT }, conversationRoute)).toEqual({ type: 'toggleRecording' });
     expect(reduceGlassesEvent({ kind: 'text', eventType: OsEventTypeList.SCROLL_TOP_EVENT }, conversationRoute)).toEqual({ type: 'scroll', direction: 'up' });

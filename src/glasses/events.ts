@@ -40,6 +40,6 @@ export function reduceGlassesEvent(input: GlassesInput, route: Route): Navigatio
   }
   if (input.eventType === OsEventTypeList.SCROLL_TOP_EVENT) return { type: 'scroll', direction: 'up' };
   if (input.eventType === OsEventTypeList.SCROLL_BOTTOM_EVENT) return { type: 'scroll', direction: 'down' };
-  if (input.kind === 'text' && click(input.eventType) && route.name === 'conversation') return { type: 'toggleRecording' };
+  if ((input.kind === 'text' || input.kind === 'system') && click(input.eventType) && route.name === 'conversation') return { type: 'toggleRecording' };
   return undefined;
 }
