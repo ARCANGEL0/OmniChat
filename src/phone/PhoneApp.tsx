@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { appStore } from '../state/appStore';
 import { loadPersistedRoute, savePersistedRoute } from '../state/persistence';
 import { BeeperClient, type BeeperAccount, type BeeperChat } from '../services/beeperClient';
-import { getConfig, saveConfig, type SpeechApiConfig } from '../services';
+import { getConfig, updateConfig, type SpeechApiConfig } from '../services';
 import type { SpeechProviderId } from '../services/speech';
 import { SetupScreen } from './screens/SetupScreen';
 import { NetworksScreen } from './screens/NetworksScreen';
@@ -18,6 +18,7 @@ interface PhoneAppProps {
   chats: BeeperChat[];
   apiConfig: { baseUrl: string; token: string } | null;
   speechConfig: SpeechApiConfig | null;
+  startupError?: string;
   onConnect(baseUrl: string, token: string): Promise<boolean>;
   onLogout(): Promise<void>;
   onSaveSpeech(baseUrl: string, token: string, model: string, provider: SpeechProviderId, language: string): Promise<void>;
@@ -56,9 +57,7 @@ export function PhoneApp(props: PhoneAppProps) {
   useEffect(() => {
     void savePersistedRoute(async (key, value) => {
       if (key !== 'omnichat-route') return;
-      const config = await getConfig();
-      config.route = JSON.parse(value);
-      await saveConfig(config);
+      await updateConfig(config => { config.route = JSON.parse(value); });
     }, route).catch(() => undefined);
   }, [route]);
 
@@ -82,7 +81,7 @@ export function PhoneApp(props: PhoneAppProps) {
     const scope = `messages:${accountID}:${chatID}`;
     const generation = appStore.beginRequest(scope);
     try {
-      const result = await client.listMessages(chatID);
+      const result = await client.listMessages(chatID, { accountID });
       if (appStore.isLatestRequest(scope, generation)) appStore.setMessages(accountID, chatID, result.messages);
     } catch {
       if (appStore.isLatestRequest(scope, generation)) setLoadError('Could not load this conversation. Try reopening it.');
@@ -95,14 +94,14 @@ export function PhoneApp(props: PhoneAppProps) {
   }, [route, loadAccount, loadMessages]);
 
   if (props.isLoading) return <StatusView title="Opening OmniChat" message="Restoring your connection and workspaces…" />;
-  if (!props.isAuthenticated) return <SetupScreen onConnect={async (url, token) => {
+  if (!props.isAuthenticated) return <SetupScreen initialError={props.startupError} onConnect={async (url, token) => {
     const connected = await props.onConnect(url, token);
     if (!connected) throw new Error('Could not connect. Check the URL, token, and network access.');
   }} />;
 
   if (settingsOpen) return <SpeechSettingsScreen config={props.speechConfig} onSave={props.onSaveSpeech} onClose={() => setSettingsOpen(false)} />;
 
-  if (route.name === 'networks') return <NetworksScreen accounts={props.accounts} chats={props.chats} onSelect={accountID => appStore.navigate({ type: 'selectAccount', accountID })} onOpenSettings={() => setSettingsOpen(true)} />;
+  if (route.name === 'networks') return <NetworksScreen accounts={props.accounts} chats={props.chats} onSelect={accountID => appStore.navigate({ type: 'selectAccount', accountID })} onOpenSettings={() => setSettingsOpen(true)} onLogout={() => { void props.onLogout(); }} />;
 
   if (route.name === 'chats') {
     const account = props.accounts.find(item => item.accountID === route.accountID);
@@ -122,6 +121,8 @@ export function PhoneApp(props: PhoneAppProps) {
     || props.chats.find(item => item.accountID === route.accountID && item.id === route.chatID);
   if (!chat) return <StatusView title="Loading conversation" message="Fetching the selected chat…" />;
   return <ConversationScreen chat={chat} messages={appStore.messagesFor(route.accountID, route.chatID)}
+    draft={appStore.draftFor(route.accountID, route.chatID)}
+    onDraftChange={text => appStore.setDraft(route.accountID, route.chatID, text)}
     onBack={() => appStore.navigate({ type: 'back', archived: chat.isArchived })}
     onArchive={(chatID, archived) => {
       void appStore.setArchiveState(route.accountID, chatID, archived)
@@ -132,6 +133,7 @@ export function PhoneApp(props: PhoneAppProps) {
       if (!client) throw new Error('Beeper is not connected');
       try {
         await client.sendMessage(route.chatID, { text });
+        appStore.setDraft(route.accountID, route.chatID, '');
         await loadMessages(route.accountID, route.chatID);
       } catch {
         throw new Error('Message could not be sent');

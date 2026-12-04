@@ -27,6 +27,26 @@ describe('BeeperClient archive boundary', () => {
   });
 });
 
+describe('BeeperClient repository isolation', () => {
+  it('rejects chats outside the requested account', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [{ id: 'same-id', accountID: 'account-b' }] }), { status: 200 })));
+    const client = new BeeperClient(config);
+    await expect(client.listChats({ accountIDs: ['account-a'] })).rejects.toThrow(/outside the requested account/i);
+  });
+
+  it('rejects ambiguous or cross-account message responses', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [{ id: 'same-message', chatID: 'same-chat', accountID: 'account-b' }] }), { status: 200 })));
+    const client = new BeeperClient(config);
+    await expect(client.listMessages('same-chat', { accountID: 'account-a' })).rejects.toThrow(/outside the requested account/i);
+  });
+
+  it('rejects messages whose chat ID does not match the request', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [{ id: 'message', chatID: 'other-chat', accountID: 'account-a' }] }), { status: 200 })));
+    const client = new BeeperClient(config);
+    await expect(client.listMessages('same-chat', { accountID: 'account-a' })).rejects.toThrow(/outside the requested chat/i);
+  });
+});
+
 describe('BeeperClient safe errors and configuration', () => {
   it('rejects a blank server instead of silently selecting a personal or implicit server', () => {
     expect(() => new BeeperClient({ baseUrl: ' ', token: 'token' }))

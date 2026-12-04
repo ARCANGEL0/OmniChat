@@ -15,9 +15,10 @@ export interface AppState {
   messages: Record<string, BeeperMessage[]>;
   requests: Record<string, number>;
   archive: Record<string, ArchiveStatus>;
+  drafts: Record<string, string>;
 }
 
-const initialState = (): AppState => ({ route: { name: 'networks' }, chats: {}, messages: {}, requests: {}, archive: {} });
+const initialState = (): AppState => ({ route: { name: 'networks' }, chats: {}, messages: {}, requests: {}, archive: {}, drafts: {} });
 const chatKey = (accountID: string, archived: boolean) => JSON.stringify([accountID, archived]);
 const messageKey = (accountID: string, chatID: string) => JSON.stringify([accountID, chatID]);
 const recentFirst = (a: BeeperChat, b: BeeperChat) => b.lastActivity.localeCompare(a.lastActivity);
@@ -28,6 +29,7 @@ export class AppStore {
   private archiveClient?: ArchiveClient;
   private archiveIntents = new Map<string, boolean>();
   private pendingArchives = new Map<string, Promise<void>>();
+  private lifecycle = 0;
 
   getState = (): AppState => this.state;
 
@@ -53,7 +55,40 @@ export class AppStore {
   }
 
   setChats(accountID: string, archived: boolean, chats: BeeperChat[]): void {
-    this.state = { ...this.state, chats: { ...this.state.chats, [chatKey(accountID, archived)]: [...chats] } };
+    const incomingIDs = new Set(chats.map(chat => chat.id));
+    let current = this.chatsFor(accountID, archived).filter(chat => !incomingIDs.has(chat.id));
+    let other = this.chatsFor(accountID, !archived).filter(chat => !incomingIDs.has(chat.id));
+    for (const chat of chats) {
+      const desired = this.archiveIntents.get(messageKey(accountID, chat.id)) ?? chat.isArchived;
+      const normalized = { ...chat, isArchived: desired };
+      if (desired === archived) current.push(normalized);
+      else other.push(normalized);
+    }
+    const pending = [...current, ...other].filter(chat => this.archiveIntents.has(messageKey(accountID, chat.id)));
+    for (const chat of pending) {
+      const desired = this.archiveIntents.get(messageKey(accountID, chat.id))!;
+      const remove = (items: BeeperChat[]) => items.filter(item => item.id !== chat.id);
+      const normalized = { ...chat, isArchived: desired };
+      if (desired === archived) {
+        other = other.filter(item => item.id !== chat.id);
+        current = remove(current);
+        current.push(normalized);
+      } else {
+        current = remove(current);
+        other = other.filter(item => item.id !== chat.id);
+        other.push(normalized);
+      }
+    }
+    current.sort(recentFirst);
+    other.sort(recentFirst);
+    this.state = {
+      ...this.state,
+      chats: {
+        ...this.state.chats,
+        [chatKey(accountID, archived)]: current,
+        [chatKey(accountID, !archived)]: other,
+      },
+    };
     this.emit();
   }
 
@@ -90,6 +125,15 @@ export class AppStore {
     return this.state.messages[messageKey(accountID, chatID)] ?? [];
   }
 
+  setDraft(accountID: string, chatID: string, draft: string): void {
+    this.state = { ...this.state, drafts: { ...this.state.drafts, [messageKey(accountID, chatID)]: draft } };
+    this.emit();
+  }
+
+  draftFor(accountID: string, chatID: string): string {
+    return this.state.drafts[messageKey(accountID, chatID)] ?? '';
+  }
+
   beginRequest(scope: string): number {
     const generation = (this.state.requests[scope] ?? 0) + 1;
     this.state = { ...this.state, requests: { ...this.state.requests, [scope]: generation } };
@@ -98,6 +142,15 @@ export class AppStore {
 
   isLatestRequest(scope: string, generation: number): boolean {
     return this.state.requests[scope] === generation;
+  }
+
+  reset(): void {
+    this.lifecycle += 1;
+    this.state = initialState();
+    this.archiveIntents.clear();
+    this.pendingArchives.clear();
+    this.archiveClient = undefined;
+    this.emit();
   }
 
   setArchiveClient(client: ArchiveClient): void {
@@ -122,13 +175,17 @@ export class AppStore {
     this.state = { ...this.state, archive: { ...this.state.archive, [key]: { status: 'pending', archived } } };
     this.upsertChat({ ...original, isArchived: archived });
 
+    const lifecycle = this.lifecycle;
     const mutation = this.archiveClient.setChatArchived(chatID, archived)
       .then(() => {
+        if (lifecycle !== this.lifecycle) return;
         this.archiveIntents.delete(key);
+        this.upsertChat({ ...original, isArchived: archived });
         this.state = { ...this.state, archive: { ...this.state.archive, [key]: { status: 'confirmed', archived } } };
         this.emit();
       })
       .catch((error: unknown) => {
+        if (lifecycle !== this.lifecycle) return;
         this.archiveIntents.delete(key);
         this.upsertChat(original);
         this.state = {

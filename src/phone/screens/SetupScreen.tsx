@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from 'react';
 
 interface SetupScreenProps {
+  initialError?: string;
   onConnect(baseUrl: string, token: string): Promise<unknown>;
 }
 
-export function SetupScreen({ onConnect }: SetupScreenProps) {
+export function SetupScreen({ initialError = '', onConnect }: SetupScreenProps) {
   const [baseUrl, setBaseUrl] = useState('');
   const [token, setToken] = useState('');
   const [visible, setVisible] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(initialError);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

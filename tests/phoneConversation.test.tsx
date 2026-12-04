@@ -48,6 +48,15 @@ describe('phone conversations', () => {
     expect(screen.getByText('Report')).not.toHaveAttribute('href');
   });
 
+  it('does not carry a draft into a different account or chat', () => {
+    const onDraftChange = vi.fn();
+    const other = { ...chat, id: 'chat-2', accountID: 'account-b', title: 'Alex' };
+    const { rerender } = render(<ConversationScreen chat={chat} messages={[]} draft="Private to A" onDraftChange={onDraftChange} onSend={vi.fn()} onBack={vi.fn()} onArchive={vi.fn()} />);
+    expect(screen.getByLabelText(/message maya/i)).toHaveValue('Private to A');
+    rerender(<ConversationScreen chat={other} messages={[]} draft="" onDraftChange={onDraftChange} onSend={vi.fn()} onBack={vi.fn()} onArchive={vi.fn()} />);
+    expect(screen.getByLabelText(/message alex/i)).toHaveValue('');
+  });
+
   it('archives the current conversation through an explicit action', () => {
     const onArchive = vi.fn();
     render(<ConversationScreen chat={chat} messages={[]} onSend={vi.fn()} onBack={vi.fn()} onArchive={onArchive} />);

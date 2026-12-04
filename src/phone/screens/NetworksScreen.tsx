@@ -8,9 +8,10 @@ interface NetworksScreenProps {
   selectedAccountID?: string;
   onSelect(accountID: string): void;
   onOpenSettings(): void;
+  onLogout?(): void;
 }
 
-export function NetworksScreen({ accounts, chats, selectedAccountID, onSelect, onOpenSettings }: NetworksScreenProps) {
+export function NetworksScreen({ accounts, chats, selectedAccountID, onSelect, onOpenSettings, onLogout }: NetworksScreenProps) {
   const networks = accounts.map(account => {
     const network = toNetwork(account);
     network.unreadCount = chats.filter(chat => chat.accountID === account.accountID && !chat.isArchived).reduce((sum, chat) => sum + (chat.unreadCount || 0), 0);
@@ -21,7 +22,10 @@ export function NetworksScreen({ accounts, chats, selectedAccountID, onSelect, o
     <main className="switchboard-shell">
       <header className="app-header">
         <div><span className="brand-name">OmniChat</span><h1>Networks</h1><p>Choose one account. Stay in its conversations.</p></div>
-        <button type="button" className="icon-button" onClick={onOpenSettings} aria-label="Open settings">Settings</button>
+        <div className="header-actions">
+          {onLogout && <button type="button" className="quiet-button" onClick={onLogout}>Disconnect</button>}
+          <button type="button" className="icon-button" onClick={onOpenSettings} aria-label="Open settings">Settings</button>
+        </div>
       </header>
       {networks.length ? (
         <NetworkRail networks={networks} selectedAccountID={selectedAccountID} onSelect={onSelect} />

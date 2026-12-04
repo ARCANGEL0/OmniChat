@@ -54,6 +54,22 @@ describe('confirmed archive workspaces', () => {
     expect(setChatArchived).toHaveBeenCalledOnce();
   });
 
+  it('does not let delayed paginated responses undo an archive intent', async () => {
+    let resolve!: () => void;
+    const store = new AppStore();
+    store.setArchiveClient({ setChatArchived: vi.fn(() => new Promise<void>(done => { resolve = done; })) });
+    store.setChats('telegram-main', false, [chat('telegram-main')]);
+    const mutation = store.setArchiveState('telegram-main', 'chat-1', true);
+
+    store.setChats('telegram-main', false, [{ ...chat('telegram-main'), unreadCount: 5 }]);
+    store.setChats('telegram-main', true, []);
+    expect(store.chatsFor('telegram-main', true)[0].unreadCount).toBe(5);
+    resolve();
+    await mutation;
+    expect(store.chatsFor('telegram-main', false)).toHaveLength(0);
+    expect(store.chatsFor('telegram-main', true)).toHaveLength(1);
+  });
+
   it('does not let a realtime update resurrect the old filter during archiving', async () => {
     let resolve!: () => void;
     const store = new AppStore();

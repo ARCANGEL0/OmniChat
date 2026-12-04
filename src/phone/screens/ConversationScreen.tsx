@@ -5,12 +5,14 @@ import { MessageBubble } from '../components/MessageBubble';
 interface ConversationScreenProps {
   chat: BeeperChat;
   messages: BeeperMessage[];
+  draft?: string;
+  onDraftChange?(text: string): void;
   onSend(text: string): Promise<void>;
   onBack(): void;
   onArchive(chatID: string, archived: boolean): void;
 }
 
-export function ConversationScreen({ chat, messages, onSend, onBack, onArchive }: ConversationScreenProps) {
+export function ConversationScreen({ chat, messages, draft, onDraftChange, onSend, onBack, onArchive }: ConversationScreenProps) {
   const ordered = [...messages].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   return (
     <main className="conversation-shell">
@@ -30,7 +32,7 @@ export function ConversationScreen({ chat, messages, onSend, onBack, onArchive }
           </div>;
         })}
       </section>
-      <Composer chatTitle={chat.title} onSend={onSend} />
+      <Composer key={`${chat.accountID}:${chat.id}`} chatTitle={chat.title} draft={draft} onDraftChange={onDraftChange} onSend={onSend} />
     </main>
   );
 }
