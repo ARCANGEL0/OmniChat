@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { appStore } from '../state/appStore';
+import { loadPersistedRoute, savePersistedRoute } from '../state/persistence';
+import { BeeperClient, type BeeperAccount, type BeeperChat } from '../services/beeperClient';
+import { getConfig, saveConfig, type SpeechApiConfig } from '../services';
+import { SetupScreen } from './screens/SetupScreen';
+import { NetworksScreen } from './screens/NetworksScreen';
+import { ChatListScreen } from './screens/ChatListScreen';
+import { ConversationScreen } from './screens/ConversationScreen';
+import { SpeechSettingsScreen } from './screens/SpeechSettingsScreen';
+import { StatusView } from './components/StatusView';
+
+interface PhoneAppProps {
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  accounts: BeeperAccount[];
+  chats: BeeperChat[];
+  apiConfig: { baseUrl: string; token: string } | null;
+  speechConfig: SpeechApiConfig | null;
+  onConnect(baseUrl: string, token: string): Promise<boolean>;
+  onLogout(): Promise<void>;
+  onSaveSpeech(baseUrl: string, token: string, model: string): Promise<void>;
+}
+
+export function PhoneApp(props: PhoneAppProps) {
+  const state = useSyncExternalStore(appStore.subscribe, appStore.getState, appStore.getState);
+  const route = state.route;
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const client = useMemo(() => props.apiConfig ? new BeeperClient(props.apiConfig) : null, [props.apiConfig]);
+
+  useEffect(() => {
+    if (client) appStore.setArchiveClient(client);
+  }, [client]);
+
+  useEffect(() => {
+    for (const account of props.accounts) {
+      appStore.setChats(account.accountID, false, props.chats.filter(chat => chat.accountID === account.accountID && !chat.isArchived));
+      appStore.setChats(account.accountID, true, props.chats.filter(chat => chat.accountID === account.accountID && chat.isArchived));
+    }
+  }, [props.accounts, props.chats]);
+
+  useEffect(() => {
+    if (!props.isAuthenticated || !props.accounts.length) return;
+    let cancelled = false;
+    void loadPersistedRoute(async key => {
+      const config = await getConfig();
+      return key === 'omnichat-route' && config.route ? JSON.stringify(config.route) : '';
+    }, new Set(props.accounts.map(account => account.accountID)))
+      .then(route => { if (!cancelled) appStore.restore(route); });
+    return () => { cancelled = true; };
+  }, [props.isAuthenticated, props.accounts]);
+
+  useEffect(() => {
+    void savePersistedRoute(async (key, value) => {
+      if (key !== 'omnichat-route') return;
+      const config = await getConfig();
+      config.route = JSON.parse(value);
+      await saveConfig(config);
+    }, route).catch(() => undefined);
+  }, [route]);
+
+  const loadAccount = useCallback(async (accountID: string) => {
+    if (!client) return;
+    const scope = `chats:${accountID}`;
+    const generation = appStore.beginRequest(scope);
+    setLoadError('');
+    try {
+      const result = await client.listChatsUpTo(120, { accountIDs: [accountID] });
+      if (!appStore.isLatestRequest(scope, generation)) return;
+      appStore.setChats(accountID, false, result.chats.filter(chat => !chat.isArchived));
+      appStore.setChats(accountID, true, result.chats.filter(chat => chat.isArchived));
+    } catch {
+      if (appStore.isLatestRequest(scope, generation)) setLoadError('Could not load this account. Check the connection and try again.');
+    }
+  }, [client]);
+
+  const loadMessages = useCallback(async (accountID: string, chatID: string) => {
+    if (!client) return;
+    const scope = `messages:${accountID}:${chatID}`;
+    const generation = appStore.beginRequest(scope);
+    try {
+      const result = await client.listMessages(chatID);
+      if (appStore.isLatestRequest(scope, generation)) appStore.setMessages(accountID, chatID, result.messages);
+    } catch {
+      if (appStore.isLatestRequest(scope, generation)) setLoadError('Could not load this conversation. Try reopening it.');
+    }
+  }, [client]);
+
+  useEffect(() => {
+    if (route.name === 'chats') void loadAccount(route.accountID);
+    if (route.name === 'conversation') void loadMessages(route.accountID, route.chatID);
+  }, [route, loadAccount, loadMessages]);
+
+  if (props.isLoading) return <StatusView title="Opening OmniChat" message="Restoring your connection and workspaces…" />;
+  if (!props.isAuthenticated) return <SetupScreen onConnect={async (url, token) => {
+    const connected = await props.onConnect(url, token);
+    if (!connected) throw new Error('Could not connect. Check the URL, token, and network access.');
+  }} />;
+
+  if (settingsOpen) return <SpeechSettingsScreen config={props.speechConfig} onSave={props.onSaveSpeech} onClose={() => setSettingsOpen(false)} />;
+
+  if (route.name === 'networks') return <NetworksScreen accounts={props.accounts} chats={props.chats} onSelect={accountID => appStore.navigate({ type: 'selectAccount', accountID })} onOpenSettings={() => setSettingsOpen(true)} />;
+
+  if (route.name === 'chats') {
+    const account = props.accounts.find(item => item.accountID === route.accountID);
+    if (!account) return <StatusView title="Account unavailable" message="Reconnect to refresh your Beeper accounts." error />;
+    const chats = appStore.chatsFor(route.accountID, route.archived);
+    return <>
+      {loadError && <p className="inline-error" role="alert">{loadError}</p>}
+      <ChatListScreen account={account} chats={chats.length ? chats : props.chats} archived={route.archived}
+        onToggleArchive={archived => appStore.navigate({ type: 'showArchived', archived })}
+        onSelect={chatID => appStore.navigate({ type: 'openChat', chatID })}
+        onBack={() => appStore.navigate({ type: 'changeApp' })} />
+    </>;
+  }
+
+  const accountChats = [...appStore.chatsFor(route.accountID, false), ...appStore.chatsFor(route.accountID, true)];
+  const chat = accountChats.find(item => item.id === route.chatID)
+    || props.chats.find(item => item.accountID === route.accountID && item.id === route.chatID);
+  if (!chat) return <StatusView title="Loading conversation" message="Fetching the selected chat…" />;
+  return <ConversationScreen chat={chat} messages={appStore.messagesFor(route.accountID, route.chatID)}
+    onBack={() => appStore.navigate({ type: 'back', archived: chat.isArchived })}
+    onArchive={(chatID, archived) => {
+      void appStore.setArchiveState(route.accountID, chatID, archived)
+        .then(() => appStore.navigate({ type: 'back', archived: chat.isArchived }))
+        .catch(() => setLoadError('Archive change failed. The conversation was not moved.'));
+    }}
+    onSend={async text => {
+      if (!client) throw new Error('Beeper is not connected');
+      try {
+        await client.sendMessage(route.chatID, { text });
+        await loadMessages(route.accountID, route.chatID);
+      } catch {
+        throw new Error('Message could not be sent');
+      }
+    }} />;
+}

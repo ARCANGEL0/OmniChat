@@ -1,0 +1,41 @@
+import type { BeeperChat, BeeperMessage } from '../../services/beeperClient';
+import { Composer } from '../components/Composer';
+import { MessageBubble } from '../components/MessageBubble';
+
+interface ConversationScreenProps {
+  chat: BeeperChat;
+  messages: BeeperMessage[];
+  onSend(text: string): Promise<void>;
+  onBack(): void;
+  onArchive(chatID: string, archived: boolean): void;
+}
+
+export function ConversationScreen({ chat, messages, onSend, onBack, onArchive }: ConversationScreenProps) {
+  const ordered = [...messages].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  return (
+    <main className="conversation-shell">
+      <header className="conversation-header">
+        <button type="button" className="back-button" onClick={onBack} aria-label="Back to conversations">←</button>
+        <div className="conversation-person"><span className="chat-avatar small" aria-hidden="true">{chat.title.charAt(0).toUpperCase()}</span><div><h1>{chat.title}</h1><p>{chat.type === 'group' ? 'Group conversation' : 'Beeper conversation'}{chat.isArchived ? ' · Archived' : ''}</p></div></div>
+        <button type="button" className="quiet-button" onClick={() => onArchive(chat.id, !chat.isArchived)}>{chat.isArchived ? 'Unarchive chat' : 'Archive chat'}</button>
+      </header>
+      <section className="message-history" aria-label={`Messages with ${chat.title}`}>
+        {!ordered.length && <div className="empty-state compact"><h2>No messages yet</h2><p>Start the conversation from your phone or glasses.</p></div>}
+        {ordered.map((message, index) => {
+          const previous = ordered[index - 1];
+          const showDate = !previous || previous.timestamp.slice(0, 10) !== message.timestamp.slice(0, 10);
+          return <div key={message.id}>
+            {showDate && <div className="date-separator"><span>{formatDate(message.timestamp)}</span></div>}
+            <MessageBubble message={message} showSender={chat.type === 'group'} />
+          </div>;
+        })}
+      </section>
+      <Composer chatTitle={chat.title} onSend={onSend} />
+    </main>
+  );
+}
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+}
