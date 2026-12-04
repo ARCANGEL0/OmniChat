@@ -113,6 +113,50 @@ describe('VoiceSessionController', () => {
     expect(bridge.audioControl).toHaveBeenLastCalledWith(false);
   });
 
+  it('invalidates a deferred microphone open after cancel', async () => {
+    let open!: (value: boolean) => void;
+    const bridge = { audioControl: vi.fn()
+      .mockImplementationOnce(() => new Promise<boolean>(resolve => { open = resolve; }))
+      .mockResolvedValue(true) };
+    const { controller } = setup({ bridge });
+    const starting = controller.start();
+    await controller.cancel();
+    open(true);
+    await starting;
+    expect(controller.snapshot.state).toBe('idle');
+    expect(bridge.audioControl).toHaveBeenLastCalledWith(false);
+  });
+
+  it('ignores a deferred transcription after cancellation', async () => {
+    let transcribed!: (value: string) => void;
+    const { controller } = setup({ transcribe: vi.fn(() => new Promise<string>(resolve => { transcribed = resolve; })) });
+    await controller.start({ accountID: 'account-a', chatID: 'chat-a' });
+    controller.addPCM(pcm());
+    await controller.stop();
+    const transcription = controller.choose('transcribe');
+    await controller.cancel();
+    transcribed('Stale transcript');
+    await transcription;
+    expect(controller.snapshot.state).toBe('idle');
+    expect(controller.snapshot.transcript).toBe('');
+    expect(controller.getDestination()).toBeUndefined();
+  });
+
+  it('does not restart capture after disposal during microphone open', async () => {
+    let open!: (value: boolean) => void;
+    const bridge = { audioControl: vi.fn()
+      .mockImplementationOnce(() => new Promise<boolean>(resolve => { open = resolve; }))
+      .mockResolvedValue(true) };
+    const { controller } = setup({ bridge });
+    const starting = controller.start();
+    await controller.dispose();
+    open(true);
+    await starting;
+    expect(controller.snapshot.state).toBe('idle');
+    await controller.start();
+    expect(controller.snapshot.state).toBe('idle');
+  });
+
   it('retains audio when stopping the microphone fails', async () => {
     const bridge = { audioControl: vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false) };
     const { controller } = setup({ bridge });

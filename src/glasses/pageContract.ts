@@ -2,6 +2,7 @@ import type { ImageContainerProperty, ListContainerProperty, MenuContainerProper
 
 export interface PageContract {
   containerTotalNum: number;
+  pageCount?: number;
   textObject: TextContainerProperty[];
   listObject: ListContainerProperty[];
   imageObject?: ImageContainerProperty[];

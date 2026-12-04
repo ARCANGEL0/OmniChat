@@ -3,6 +3,7 @@ import { buildNetworkListPage } from '../src/glasses/pages/NetworkListPage';
 import { buildChatListPage } from '../src/glasses/pages/ChatListPage';
 import { buildConversationPage } from '../src/glasses/pages/ConversationPage';
 import { buildVoiceDialogPage } from '../src/glasses/pages/VoiceDialogPage';
+import { buildTranscriptReviewPage } from '../src/glasses/pages/TranscriptReviewPage';
 import { menuFor } from '../src/glasses/menus';
 import type { BeeperAccount, BeeperChat, BeeperMessage } from '../src/services/beeperClient';
 
@@ -58,6 +59,34 @@ describe('glasses page contracts', () => {
     const page = buildConversationPage(chat, [message(false, 'Long message content. '.repeat(150))], { composer: 'Tap to dictate' });
     assertContract(page);
     expect(page.textObject.filter(item => item.containerName?.startsWith('bubble')).length).toBeGreaterThan(0);
+  });
+
+  it('makes older conversation pages and both ends of long text reachable', () => {
+    const messages = ['first', 'second', 'third', 'fourth', 'latest'].map((text, index) => ({ ...message(index % 2 === 0, text), id: `m-${index}` }));
+    const latest = buildConversationPage(chat, messages, { messagePage: 0 });
+    const middle = buildConversationPage(chat, messages, { messagePage: 1 });
+    const oldest = buildConversationPage(chat, messages, { messagePage: 2 });
+    expect(latest.pageCount).toBe(3);
+    expect(latest.textObject.some(item => item.content?.includes('latest'))).toBe(true);
+    expect(middle.textObject.some(item => item.content?.includes('third'))).toBe(true);
+    expect(oldest.textObject.some(item => item.content?.includes('first'))).toBe(true);
+
+    const longText = 'BEGIN-UNIQUE ' + 'Long content. '.repeat(150) + ' END-UNIQUE';
+    const long = buildConversationPage(chat, [message(false, longText)], { composer: 'Tap' });
+    expect(long.pageCount).toBeGreaterThan(1);
+    const last = buildConversationPage(chat, [message(false, longText)], { messagePage: long.pageCount! - 1 });
+    const allContent = [long, last].flatMap(page => page.textObject.map(item => item.content)).join('\n').replace(/\s+/g, '');
+    expect(allContent).toContain('BEGIN-UNIQUE');
+    expect(allContent).toContain('END-UNIQUE');
+  });
+
+  it('makes the entire transcript reviewable before sending', () => {
+    const transcript = 'START ' + 'transcript content '.repeat(150) + ' END';
+    const first = buildTranscriptReviewPage(transcript, 0);
+    expect(first.pageCount).toBeGreaterThan(1);
+    const last = buildTranscriptReviewPage(transcript, first.pageCount! - 1);
+    expect(first.textObject[0].content).toContain('START');
+    expect(last.textObject[0].content).toContain('END');
   });
 
   it('offers explicit audio, transcription, and cancel choices', () => {

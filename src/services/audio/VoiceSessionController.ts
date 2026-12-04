@@ -32,6 +32,9 @@ export class VoiceSessionController {
   private startedAt = 0;
   private timer?: ReturnType<typeof setInterval>;
   private stopping?: Promise<void>;
+  private generation = 0;
+  private disposed = false;
+  private destination?: { accountID: string; chatID: string };
   private readonly maxDurationMs: number;
 
   constructor(private readonly options: VoiceOptions) {
@@ -50,6 +53,7 @@ export class VoiceSessionController {
     this.latestLevel = 0;
     this.startedAt = 0;
     this.stopping = undefined;
+    this.destination = undefined;
     this.snapshot = initialSnapshot();
     this.options.onChange({ ...this.snapshot });
   }
@@ -74,11 +78,17 @@ export class VoiceSessionController {
     if (Date.now() - this.startedAt >= this.maxDurationMs) void this.stop();
   };
 
-  async start(): Promise<void> {
-    if (this.snapshot.state === 'starting' || this.snapshot.state === 'recording') return;
+  async start(destination?: { accountID: string; chatID: string }): Promise<void> {
+    if (this.disposed || this.snapshot.state === 'starting' || this.snapshot.state === 'recording') return;
+    const generation = ++this.generation;
     this.reset();
+    this.destination = destination;
     this.change('starting');
     const opened = await this.options.bridge.audioControl(true).catch(() => false);
+    if (this.disposed || generation !== this.generation) {
+      await this.options.bridge.audioControl(false).catch(() => false);
+      return;
+    }
     if (!opened) {
       await this.options.bridge.audioControl(false).catch(() => false);
       this.reset();
@@ -88,6 +98,10 @@ export class VoiceSessionController {
     this.startedAt = Date.now();
     this.change('recording');
     this.timer = setInterval(this.tick, 125);
+  }
+
+  getDestination(): { accountID: string; chatID: string } | undefined {
+    return this.destination ? { ...this.destination } : undefined;
   }
 
   addPCM(pcm: Uint8Array): void {
@@ -101,8 +115,13 @@ export class VoiceSessionController {
     if (this.stopping) return this.stopping;
     if (this.snapshot.state !== 'recording') return;
     this.stopping = (async () => {
+      const generation = this.generation;
       this.clearTimer();
       const stopped = await this.options.bridge.audioControl(false).catch(() => false);
+      if (generation !== this.generation || this.disposed) {
+        await this.options.bridge.audioControl(false).catch(() => false);
+        return;
+      }
       if (stopped) this.change('recorded');
       else this.change('error', 'Microphone stop failed; your recording is still available');
     })().finally(() => { this.stopping = undefined; });
@@ -111,18 +130,21 @@ export class VoiceSessionController {
 
   async choose(action: VoiceAction): Promise<void> {
     if (action === 'cancel') return this.cancel();
-    if (action === 'recordAgain') return this.start();
+    if (action === 'recordAgain') return this.start(this.destination);
     if (!this.chunks.length || this.snapshot.state === 'sending' || this.snapshot.state === 'transcribing') return;
+    const generation = this.generation;
     try {
       if (action === 'audio') {
         this.change('sending');
         await this.options.uploadAudio(this.merge());
+        if (generation !== this.generation || this.disposed) return;
         this.reset();
         return;
       }
       if (action === 'transcribe') {
         this.change('transcribing');
         const transcript = (await this.options.transcribe(this.merge())).trim();
+        if (generation !== this.generation || this.disposed) return;
         this.snapshot = { ...this.snapshot, transcript };
         this.change('review');
         return;
@@ -130,20 +152,23 @@ export class VoiceSessionController {
       if (action === 'sendText' && this.snapshot.state === 'review' && this.snapshot.transcript) {
         this.change('sending');
         await this.options.sendText(this.snapshot.transcript);
+        if (generation !== this.generation || this.disposed) return;
         this.reset();
       }
     } catch {
-      this.change('error', 'Voice action failed; your recording is still available');
+      if (generation === this.generation && !this.disposed) this.change('error', 'Voice action failed; your recording is still available');
     }
   }
 
   async cancel(): Promise<void> {
+    this.generation += 1;
     this.clearTimer();
     await this.options.bridge.audioControl(false).catch(() => false);
     this.reset();
   }
 
   async dispose(): Promise<void> {
+    this.disposed = true;
     await this.cancel();
   }
 
