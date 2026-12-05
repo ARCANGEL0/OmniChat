@@ -27,6 +27,26 @@ describe('BeeperClient archive boundary', () => {
   });
 });
 
+describe('BeeperClient account discovery', () => {
+  it('accepts a top-level account array from current Beeper Desktop', async () => {
+    const accounts = [
+      { accountID: 'discordgo.1', network: 'Discord', status: 'connected', user: { id: 'one' } },
+      { accountID: 'local-whatsapp_1', network: 'WhatsApp', status: 'connected', user: { id: 'two' } },
+      { accountID: 'telegram.1', network: 'Telegram', status: 'connected', user: { id: 'three' } },
+    ];
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(accounts), { status: 200 })));
+    const client = new BeeperClient(config);
+    await expect(client.listAccounts()).resolves.toEqual(accounts);
+  });
+
+  it('accepts object-wrapped account lists for compatibility', async () => {
+    const accounts = [{ accountID: 'discordgo.1', network: 'Discord', status: 'connected', user: { id: 'one' } }];
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: accounts }), { status: 200 })));
+    const client = new BeeperClient(config);
+    await expect(client.listAccounts()).resolves.toEqual(accounts);
+  });
+});
+
 describe('BeeperClient repository isolation', () => {
   it('rejects chats outside the requested account', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [{ id: 'same-id', accountID: 'account-b' }] }), { status: 200 })));
