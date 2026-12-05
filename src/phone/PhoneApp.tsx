@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { appStore } from '../state/appStore';
 import { loadPersistedRoute, savePersistedRoute } from '../state/persistence';
 import { BeeperClient, type BeeperAccount, type BeeperChat } from '../services/beeperClient';
@@ -42,9 +42,14 @@ export function PhoneApp(props: PhoneAppProps) {
     }
   }, [props.accounts, props.chats]);
 
+  const routeRestoredRef = useRef(false);
   useEffect(() => {
-    if (!props.isAuthenticated || !props.accounts.length) return;
+    if (!props.isAuthenticated) { routeRestoredRef.current = false; return; }
+    if (!props.accounts.length || routeRestoredRef.current) return;
     if (import.meta.env.DEV && import.meta.env.VITE_OMNICHAT_DEMO === '1') return;
+    // Restore the saved location once per session; later account refreshes must
+    // never yank the phone or glasses back to an old route.
+    routeRestoredRef.current = true;
     let cancelled = false;
     void loadPersistedRoute(async key => {
       const config = await getConfig();
@@ -55,10 +60,15 @@ export function PhoneApp(props: PhoneAppProps) {
   }, [props.isAuthenticated, props.accounts]);
 
   useEffect(() => {
-    void savePersistedRoute(async (key, value) => {
-      if (key !== 'omnichat-route') return;
-      await updateConfig(config => { config.route = JSON.parse(value); });
-    }, route).catch(() => undefined);
+    // Debounced: storage shares the BLE link with glasses rendering, so avoid a
+    // write burst on every navigation step.
+    const timer = setTimeout(() => {
+      void savePersistedRoute(async (key, value) => {
+        if (key !== 'omnichat-route') return;
+        await updateConfig(config => { config.route = JSON.parse(value); });
+      }, route).catch(() => undefined);
+    }, 1500);
+    return () => clearTimeout(timer);
   }, [route]);
 
   const loadAccount = useCallback(async (accountID: string) => {
