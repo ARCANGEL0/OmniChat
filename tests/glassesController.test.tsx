@@ -6,9 +6,11 @@ import { appStore } from '../src/state/appStore';
 
 let createCalls = 0;
 let rebuildCalls = 0;
+let lastPage: any;
+let pages: any[] = [];
 const bridge = {
-  createStartUpPageContainer: vi.fn(() => { createCalls += 1; return Promise.resolve(StartUpPageCreateResult.success); }),
-  rebuildPageContainer: vi.fn(() => { rebuildCalls += 1; return Promise.resolve(true); }),
+  createStartUpPageContainer: vi.fn(page => { createCalls += 1; lastPage = page; pages.push(page); return Promise.resolve(StartUpPageCreateResult.success); }),
+  rebuildPageContainer: vi.fn(page => { rebuildCalls += 1; lastPage = page; pages.push(page); return Promise.resolve(true); }),
   onEvenHubEvent: vi.fn(() => vi.fn()),
   audioControl: vi.fn().mockResolvedValue(true),
 };
@@ -28,6 +30,8 @@ describe('glasses native bridge readiness', () => {
   beforeEach(() => {
     createCalls = 0;
     rebuildCalls = 0;
+    lastPage = undefined;
+    pages = [];
     appStore.reset();
     bridge.createStartUpPageContainer.mockClear();
     bridge.rebuildPageContainer.mockClear();
@@ -40,6 +44,22 @@ describe('glasses native bridge readiness', () => {
     resolveBridge(bridge);
     await new Promise(resolve => setTimeout(resolve, 100));
     expect(createCalls).toBe(1);
+  });
+
+  it('renders provided accounts in the native network list', async () => {
+    render(<GlassesUI beeperConfig={null} accounts={[{ accountID: 'discord-main', network: 'Discord', status: 'connected', user: { id: 'one', fullName: 'Personal' } }]} />);
+    resolveBridge(bridge);
+    await new Promise(resolve => setTimeout(resolve, 100));
+    expect(pages.some(page => page.listObject[0]?.itemContainer.itemName.some(label => label.includes('Discord')))).toBe(true);
+  });
+
+  it('preserves a phone-opened conversation instead of restoring an older route', async () => {
+    appStore.navigate({ type: 'selectAccount', accountID: 'discord-main' });
+    appStore.navigate({ type: 'openChat', chatID: 'chat-1' });
+    render(<GlassesUI beeperConfig={null} accounts={[{ accountID: 'discord-main', network: 'Discord', status: 'connected', user: { id: 'one', fullName: 'Personal' } }]} />);
+    resolveBridge(bridge);
+    await new Promise(resolve => setTimeout(resolve, 100));
+    expect(lastPage.textObject.some(item => item.containerName === 'convo-head')).toBe(true);
   });
 
   it('rebuilds when navigation changes after the bridge is ready', async () => {
