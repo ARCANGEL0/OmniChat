@@ -41,7 +41,7 @@ export function buildConversationPage(chat: BeeperChat, messages: BeeperMessage[
       containerID: 10 + index, containerName: `bubble-${direction}${suffix}`,
       xPosition: unit.message.isSender ? 568 - width : 8, yPosition: y, width, height,
       borderWidth: 1, borderColor: unit.message.isSender ? 15 : 7, borderRadius: 6, paddingLength: 6,
-      content: glassContent(unit.content), textColor: unit.message.isSender ? 4 : 2, zOrderIndex: 3 + index,
+      content: glassContent(unit.content), textColor: unit.message.isSender ? 4 : 2, zOrderIndex: 10 + index,
     }));
     y += height + 8;
   });
@@ -49,7 +49,7 @@ export function buildConversationPage(chat: BeeperChat, messages: BeeperMessage[
     bubbles.push(new TextContainerProperty({
       containerID: 10, containerName: 'bubble-empty', xPosition: 8, yPosition: 52, width: 360, height: 48,
       borderWidth: 1, borderColor: 7, borderRadius: 6, paddingLength: 6,
-      content: 'No messages on this page', textColor: 2, zOrderIndex: 3,
+      content: 'No messages on this page', textColor: 2, zOrderIndex: 10,
     }));
   }
   const pageLabel = ` · ${pageIndex + 1}/${pageCountValue}`;
@@ -57,16 +57,12 @@ export function buildConversationPage(chat: BeeperChat, messages: BeeperMessage[
     textObject: [
       new TextContainerProperty({
         containerID: 1, containerName: 'convo-head', xPosition: 8, yPosition: 4, width: 560, height: 36,
-        content: glassContent(pxTruncate(`${chat.title}`, 540)), textColor: 4, zOrderIndex: 2,
-      }),
-      new TextContainerProperty({
-        containerID: 2, containerName: 'event-layer', xPosition: 0, yPosition: 0, width: 576, height: 288,
-        content: ' ', isEventCapture: 1, zOrderIndex: 1,
+        content: glassContent(pxTruncate(`${chat.title}`, 540)), textColor: 4, zOrderIndex: 1,
       }),
       ...bubbles,
       new TextContainerProperty({
         containerID: 3, containerName: 'composer', xPosition: 8, yPosition: 252, width: 560, height: 32,
-        content: glassContent(`${options.composer || 'Tap to dictate'}${pageLabel}`), textColor: 3, zOrderIndex: 20,
+        content: glassContent(`${options.composer || 'Tap to dictate'}${pageLabel}`), textColor: 3, isEventCapture: 1, zOrderIndex: 3,
       }),
     ],
     listObject: [],

@@ -58,6 +58,6 @@ export function glassLabel(text: string | undefined, fallback = 'Untitled', maxB
 
 /** Make arbitrary user text safe for a G2 text container. */
 export function glassContent(text: string): string {
-  const clean = toGlassGlyphs(text, true).replace(/[ \t]+/g, ' ');
+  const clean = toGlassGlyphs(text, true).replace(/\t/g, ' ');
   return clampBytes(clean.trim() ? clean : ' ', MAX_TEXT_CONTENT);
 }

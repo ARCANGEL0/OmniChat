@@ -40,6 +40,11 @@ export function reduceGlassesEvent(input: GlassesInput, route: Route): Navigatio
   }
   if (input.eventType === OsEventTypeList.SCROLL_TOP_EVENT) return { type: 'scroll', direction: 'up' };
   if (input.eventType === OsEventTypeList.SCROLL_BOTTOM_EVENT) return { type: 'scroll', direction: 'down' };
-  if ((input.kind === 'text' || input.kind === 'system') && click(input.eventType) && route.name === 'conversation') return { type: 'toggleRecording' };
+  if ((input.kind === 'text' || input.kind === 'system') && click(input.eventType)) {
+    // Lists are drawn as text with a cursor: a tap selects the item at the cursor.
+    if (route.name === 'networks') return { type: 'selectAccount', index: input.index ?? 0 };
+    if (route.name === 'chats') return { type: 'openChat', index: input.index ?? 0 };
+    if (route.name === 'conversation') return { type: 'toggleRecording' };
+  }
   return undefined;
 }

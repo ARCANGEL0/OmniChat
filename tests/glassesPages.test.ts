@@ -33,16 +33,16 @@ describe('glasses page contracts', () => {
   it('builds a native account list with a refresh menu', () => {
     const page = buildNetworkListPage([account]);
     assertContract(page);
-    expect(page.listObject?.[0].itemContainer?.itemName).toEqual(['WhatsApp - Personal']);
-    expect(page.menuObject.menuItems?.[0].itemName).toBe('Refresh');
+    expect(page.textObject.find(item => item.isEventCapture === 1)?.content).toContain('> WhatsApp - Personal');
+    expect(page.menuObject?.menuItems?.[0].itemName).toBe('Refresh');
   });
 
   it('builds account-scoped active and archived chat menus', () => {
     const active = buildChatListPage(account, [chat], false);
     const archived = buildChatListPage(account, [{ ...chat, isArchived: true }], true);
     assertContract(active);
-    expect(active.menuObject.menuItems?.map(item => item.itemName)).toEqual(['Change app', 'Show archived']);
-    expect(archived.menuObject.menuItems?.map(item => item.itemName)).toEqual(['Change app', 'Show active']);
+    expect(active.menuObject?.menuItems?.map(item => item.itemName)).toEqual(['Change app', 'Show archived']);
+    expect(archived.menuObject?.menuItems?.map(item => item.itemName)).toEqual(['Change app', 'Show active']);
   });
 
   it('places incoming bubbles left and outgoing right within measured bounds', () => {
@@ -92,7 +92,7 @@ describe('glasses page contracts', () => {
   it('offers explicit audio, transcription, and cancel choices', () => {
     const page = buildVoiceDialogPage();
     assertContract(page);
-    expect(page.listObject?.[0].itemContainer?.itemName).toEqual(['Send audio', 'Transcribe', 'Cancel']);
+    expect(page.textObject.find(item => item.isEventCapture === 1)?.content).toBe('> Send audio\n  Transcribe\n  Cancel');
   });
 
   it('uses archive and unarchive labels appropriate to the current chat', () => {

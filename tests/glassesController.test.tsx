@@ -50,7 +50,7 @@ describe('glasses native bridge readiness', () => {
     render(<GlassesUI beeperConfig={null} accounts={[{ accountID: 'discord-main', network: 'Discord', status: 'connected', user: { id: 'one', fullName: 'Personal' } }]} />);
     resolveBridge(bridge);
     await new Promise(resolve => setTimeout(resolve, 100));
-    expect(pages.some(page => page.listObject[0]?.itemContainer.itemName.some(label => label.includes('Discord')))).toBe(true);
+    expect(pages.some(page => page.textObject.some(item => item.content?.includes('Discord')))).toBe(true);
   });
 
   it('preserves a phone-opened conversation instead of restoring an older route', async () => {
