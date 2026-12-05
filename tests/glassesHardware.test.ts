@@ -82,7 +82,7 @@ describe('G2 hardware page contract', () => {
 
   it('keeps Latin-1 accents readable in message bubbles', () => {
     const page = buildConversationPage(chat(1), [{ ...message(1, false), text: 'Olá, está tudo bem? ✅' }]);
-    const bubble = page.textObject.find(item => item.containerName?.startsWith('bubble'))!;
+    const bubble = page.textObject.find(item => item.containerName?.startsWith('bub'))!;
     expect(bubble.content).toContain('Olá, está tudo bem?');
   });
 

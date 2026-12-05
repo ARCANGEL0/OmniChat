@@ -44,7 +44,7 @@ describe('cursor text lists (text containers, no native list containers)', () =>
     const page = buildConversationPage(chat(1), []);
     assertPageContract(page);
     const capture = page.textObject.filter(item => item.isEventCapture === 1);
-    expect(capture.map(item => item.containerName)).toEqual(['composer']);
+    expect(capture.map(item => item.containerName)).toEqual(['input']);
     expect(page.textObject.some(item => item.width === 576 && item.height === 288)).toBe(false);
     for (const item of page.textObject) expect(item.zOrderIndex).toBe(item.containerID);
   });

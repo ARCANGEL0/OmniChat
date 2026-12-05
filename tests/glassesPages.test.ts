@@ -48,36 +48,39 @@ describe('glasses page contracts', () => {
   it('places incoming bubbles left and outgoing right within measured bounds', () => {
     const page = buildConversationPage(chat, [message(false, 'On my way'), message(true, 'See you at six')], { composer: 'Tap to dictate' });
     assertContract(page);
-    const incoming = page.textObject.find(item => item.containerName === 'bubble-in');
-    const outgoing = page.textObject.find(item => item.containerName === 'bubble-out');
+    const incoming = page.textObject.find(item => item.containerName === 'bub0');
+    const outgoing = page.textObject.find(item => item.containerName === 'bub1');
+    expect(incoming?.content).toBe('On my way');
+    expect(outgoing?.content).toBe('See you at six');
     expect(incoming?.xPosition).toBeLessThan(outgoing?.xPosition ?? 0);
     expect(incoming?.borderRadius).toBe(6);
-    expect(outgoing?.textColor).toBe(4);
   });
 
   it('paginates long messages without exceeding container or character limits', () => {
     const page = buildConversationPage(chat, [message(false, 'Long message content. '.repeat(150))], { composer: 'Tap to dictate' });
     assertContract(page);
-    expect(page.textObject.filter(item => item.containerName?.startsWith('bubble')).length).toBeGreaterThan(0);
+    expect(page.textObject.filter(item => item.containerName?.startsWith('bub') && item.borderWidth === 1).length).toBeGreaterThan(0);
   });
 
   it('makes older conversation pages and both ends of long text reachable', () => {
     const messages = ['first', 'second', 'third', 'fourth', 'latest'].map((text, index) => ({ ...message(index % 2 === 0, text), id: `m-${index}` }));
     const latest = buildConversationPage(chat, messages, { messagePage: 0 });
-    const middle = buildConversationPage(chat, messages, { messagePage: 1 });
-    const oldest = buildConversationPage(chat, messages, { messagePage: 2 });
-    expect(latest.pageCount).toBe(3);
+    const oldest = buildConversationPage(chat, messages, { messagePage: 1 });
+    // Up to three messages per page, newest page first.
+    expect(latest.pageCount).toBe(2);
     expect(latest.textObject.some(item => item.content?.includes('latest'))).toBe(true);
-    expect(middle.textObject.some(item => item.content?.includes('third'))).toBe(true);
+    expect(latest.textObject.some(item => item.content?.includes('third'))).toBe(true);
     expect(oldest.textObject.some(item => item.content?.includes('first'))).toBe(true);
 
     const longText = 'BEGIN-UNIQUE ' + 'Long content. '.repeat(150) + ' END-UNIQUE';
     const long = buildConversationPage(chat, [message(false, longText)], { composer: 'Tap' });
     expect(long.pageCount).toBeGreaterThan(1);
-    const last = buildConversationPage(chat, [message(false, longText)], { messagePage: long.pageCount! - 1 });
-    const allContent = [long, last].flatMap(page => page.textObject.map(item => item.content)).join('\n').replace(/\s+/g, '');
-    expect(allContent).toContain('BEGIN-UNIQUE');
-    expect(allContent).toContain('END-UNIQUE');
+    const pages = Array.from({ length: long.pageCount! }, (_, messagePage) =>
+      buildConversationPage(chat, [message(false, longText)], { messagePage }));
+    const allContent = pages.reverse().flatMap(page => page.textObject
+      .filter(item => /^bub\d$/.test(item.containerName ?? '') && item.borderWidth === 1)
+      .map(item => item.content)).join('').replace(/\s+/g, '');
+    expect(allContent).toBe(longText.replace(/\s+/g, ''));
   });
 
   it('makes the entire transcript reviewable before sending', () => {

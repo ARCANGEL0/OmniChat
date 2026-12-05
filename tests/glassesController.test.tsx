@@ -59,7 +59,7 @@ describe('glasses native bridge readiness', () => {
     render(<GlassesUI beeperConfig={null} accounts={[{ accountID: 'discord-main', network: 'Discord', status: 'connected', user: { id: 'one', fullName: 'Personal' } }]} />);
     resolveBridge(bridge);
     await new Promise(resolve => setTimeout(resolve, 100));
-    expect(lastPage.textObject.some(item => item.containerName === 'convo-head')).toBe(true);
+    expect(lastPage.textObject.some(item => item.containerName === 'topbar')).toBe(true);
   });
 
   it('rebuilds when navigation changes after the bridge is ready', async () => {

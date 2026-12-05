@@ -1,90 +1,150 @@
 import { TextContainerProperty } from '@evenrealities/even_hub_sdk';
 import { measureTextWrap, pxTruncate } from '@evenrealities/pretext';
 import { formatMessageText, type BeeperChat, type BeeperMessage } from '../../services/beeperClient';
-import { glassContent } from '../glassText';
+import { glassContent, toGlassGlyphs } from '../glassText';
 import { menuFor } from '../menus';
 import { pageCount, type PageContract } from '../pageContract';
+
+/*
+ * Conversation layout that renders reliably on real G2
+ * hardware: a fixed set of 8 text containers on every page (topbar, three
+ * bubble/time slot pairs, input), unused slots kept as borderless placeholders,
+ * paddingLength 2, z-order equal to the container ID, input captures events.
+ */
+const TIME_W = 124;
+const BUB_W = 574 - TIME_W - 4;
+const WRAP_W = BUB_W - 14;
+const LINE_H = 30;
+const RESERVE = 8;
+const GAP = 6;
+const AREA_Y = 44;
+const AREA_H = 200; // y 44..244, input bar below
+const MAX_LINES = Math.floor((AREA_H - RESERVE) / LINE_H);
+const SLOTS = 3;
 
 interface ConversationOptions {
   composer?: string;
   messagePage?: number;
 }
-interface MessageUnit {
+interface Unit {
   message: BeeperMessage;
-  content: string;
+  text: string;
+  lines: number;
 }
 
-const INNER_WIDTH = 336;
-const MAX_LINES = 3;
+function timeOf(message: BeeperMessage): string {
+  const date = new Date(message.timestamp);
+  if (Number.isNaN(date.getTime())) return ' ';
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+function splitLines(text: string): string[] {
+  const lineCount = measureTextWrap(text, WRAP_W).lineCount;
+  if (lineCount <= MAX_LINES) return [text];
+  const chunks: string[] = [];
+  let remaining = text;
+  let chunksRemaining = Math.ceil(lineCount / MAX_LINES);
+  while (remaining) {
+    if (measureTextWrap(remaining, WRAP_W).lineCount <= MAX_LINES) {
+      chunks.push(remaining);
+      break;
+    }
+    // Balance chunks instead of leaving a tiny orphan on the newest page.
+    const target = Math.max(1, Math.ceil(remaining.length / chunksRemaining));
+    let low = 1;
+    let high = target;
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2);
+      if (measureTextWrap(remaining.slice(0, mid), WRAP_W).lineCount <= MAX_LINES) low = mid;
+      else high = mid - 1;
+    }
+    const wordBoundary = remaining.slice(0, low).lastIndexOf(' ');
+    const splitAt = wordBoundary > low * 0.6 ? wordBoundary + 1 : low;
+    chunks.push(remaining.slice(0, splitAt));
+    remaining = remaining.slice(splitAt);
+    chunksRemaining = Math.max(1, chunksRemaining - 1);
+  }
+  return chunks;
+}
+
+/** Pack units (oldest first) into pages from the newest end; page 0 is the latest. */
+function paginate(units: Unit[]): Unit[][] {
+  const pages: Unit[][] = [];
+  let current: Unit[] = [];
+  let used = 0;
+  for (let index = units.length - 1; index >= 0; index--) {
+    const unit = units[index];
+    const height = unit.lines * LINE_H + RESERVE;
+    const needed = height + (current.length ? GAP : 0);
+    if (current.length && (current.length >= SLOTS || used + needed > AREA_H)) {
+      pages.push(current);
+      current = [];
+      used = 0;
+    }
+    current.unshift(unit);
+    used += height + (current.length > 1 ? GAP : 0);
+  }
+  if (current.length) pages.push(current);
+  return pages;
+}
+
+const mk = (id: number, name: string, x: number, w: number, y: number, h: number, content: string, border: number, bright: number, capture = false) =>
+  new TextContainerProperty({
+    containerID: id, containerName: name, xPosition: x, yPosition: y, width: w, height: h, paddingLength: 2,
+    borderWidth: border, borderColor: border ? 3 : 0, borderRadius: border ? 6 : 0,
+    content, textColor: bright, isEventCapture: capture ? 1 : 0, zOrderIndex: id,
+  });
 
 export function buildConversationPage(chat: BeeperChat, messages: BeeperMessage[], options: ConversationOptions = {}): PageContract {
-  const units = messages.flatMap(message => splitLines(formatMessageText(message) || `[${message.type.toLowerCase()}]`, INNER_WIDTH, MAX_LINES)
-    .map(content => ({ message, content })));
-  const chronological: MessageUnit[][] = [];
-  for (let index = 0; index < units.length; index += 2) chronological.push(units.slice(index, index + 2));
-  const pages = chronological.reverse();
+  const isGroup = chat.type === 'group';
+  const units: Unit[] = messages.flatMap(message => {
+    const body = formatMessageText(message) || `[${String(message.type ?? 'message').toLowerCase()}]`;
+    const prefixed = isGroup && !message.isSender && message.senderName ? `${message.senderName}: ${body}` : body;
+    return splitLines(toGlassGlyphs(prefixed)).map(text => ({ message, text, lines: Math.max(1, measureTextWrap(text, WRAP_W).lineCount) }));
+  });
+  const pages = paginate(units);
   const pageCountValue = Math.max(1, pages.length);
   const pageIndex = Math.max(0, Math.min(options.messagePage ?? 0, pageCountValue - 1));
   const visible = pages[pageIndex] ?? [];
-  const directionCounts = { in: 0, out: 0 };
-  const bubbles: TextContainerProperty[] = [];
-  let y = 44;
 
-  visible.forEach((unit, index) => {
-    const direction = unit.message.isSender ? 'out' : 'in';
-    directionCounts[direction] += 1;
-    const suffix = directionCounts[direction] === 1 ? '' : `-${directionCounts[direction]}`;
-    const measured = measureTextWrap(unit.content, INNER_WIDTH);
-    const width = Math.max(96, Math.min(360, Math.ceil(Math.max(...measured.lineWidths, 0)) + 24));
-    const height = Math.max(42, measured.lineCount * 27 + 14);
-    bubbles.push(new TextContainerProperty({
-      containerID: 10 + index, containerName: `bubble-${direction}${suffix}`,
-      xPosition: unit.message.isSender ? 568 - width : 8, yPosition: y, width, height,
-      borderWidth: 1, borderColor: unit.message.isSender ? 15 : 7, borderRadius: 6, paddingLength: 6,
-      content: glassContent(unit.content), textColor: unit.message.isSender ? 4 : 2, zOrderIndex: 10 + index,
-    }));
-    y += height + 8;
+  let y = AREA_Y;
+  const slots = Array.from({ length: SLOTS }, (_, index) => {
+    const unit = visible[index];
+    if (!unit) return { bubble: ' ', time: ' ', y: AREA_Y, h: 40, timeY: AREA_Y, th: 40, bx: 0, tx: 0, show: false };
+    const h = unit.lines * LINE_H + RESERVE;
+    const th = LINE_H + RESERVE;
+    const mine = !!unit.message.isSender;
+    const slot = {
+      bubble: unit.text, time: timeOf(unit.message), y, h, th, timeY: y + Math.max(0, Math.round((h - th) / 2)),
+      // Incoming left / outgoing right, using two fixed slot positions.
+      bx: mine ? TIME_W + 4 : 0, tx: mine ? 0 : 574 - TIME_W, show: true,
+    };
+    y += h + GAP;
+    return slot;
   });
-  if (!bubbles.length) {
-    bubbles.push(new TextContainerProperty({
-      containerID: 10, containerName: 'bubble-empty', xPosition: 8, yPosition: 52, width: 360, height: 48,
-      borderWidth: 1, borderColor: 7, borderRadius: 6, paddingLength: 6,
-      content: 'No messages on this page', textColor: 2, zOrderIndex: 10,
-    }));
+  if (!visible.length) {
+    slots[0] = { ...slots[0], bubble: 'No messages yet', show: true, bx: 0, h: LINE_H + RESERVE };
   }
-  const pageLabel = ` · ${pageIndex + 1}/${pageCountValue}`;
+
+  const pageLabel = pageCountValue > 1 ? `  ${pageIndex + 1}/${pageCountValue}` : '';
   const page = {
     textObject: [
       new TextContainerProperty({
-        containerID: 1, containerName: 'convo-head', xPosition: 8, yPosition: 4, width: 560, height: 36,
-        content: glassContent(pxTruncate(`${chat.title}`, 540)), textColor: 4, zOrderIndex: 1,
+        containerID: 1, containerName: 'topbar', xPosition: 1, yPosition: 2, width: 574, height: 38, paddingLength: 2,
+        borderWidth: 2, borderColor: 12, borderRadius: 0, content: glassContent(pxTruncate(chat.title || 'Conversation', 540)),
+        isEventCapture: 0, zOrderIndex: 1,
       }),
-      ...bubbles,
-      new TextContainerProperty({
-        containerID: 3, containerName: 'composer', xPosition: 8, yPosition: 252, width: 560, height: 32,
-        content: glassContent(`${options.composer || 'Tap to dictate'}${pageLabel}`), textColor: 3, isEventCapture: 1, zOrderIndex: 3,
-      }),
+      ...slots.flatMap((slot, index) => [
+        mk(2 + index * 2, `bub${index}`, slot.bx, BUB_W, slot.y, slot.h, slot.bubble, slot.show ? 1 : 0, 2),
+        mk(3 + index * 2, `time${index}`, slot.tx, TIME_W, slot.timeY, slot.th, slot.time, 0, 1),
+      ]),
+      mk(11, 'input', 2, 534, 250, 36, glassContent(`${options.composer || 'Tap to dictate'}${pageLabel}`), 1, 3, true),
     ],
     listObject: [],
     menuObject: menuFor({ name: 'conversation', accountID: chat.accountID, chatID: chat.id }, { archived: chat.isArchived }),
   };
+  // The input border colour.
+  page.textObject[page.textObject.length - 1].borderColor = 8;
+  page.textObject[page.textObject.length - 1].borderRadius = 0;
   return { ...page, containerTotalNum: pageCount(page), pageCount: pageCountValue };
-}
-
-function splitLines(text: string, width: number, maxLines: number): string[] {
-  if (measureTextWrap(text, width).lineCount <= maxLines) return [text];
-  const chunks: string[] = [];
-  let remaining = text;
-  while (remaining) {
-    let low = 1;
-    let high = remaining.length;
-    while (low < high) {
-      const mid = Math.ceil((low + high) / 2);
-      if (measureTextWrap(remaining.slice(0, mid), width).lineCount <= maxLines) low = mid;
-      else high = mid - 1;
-    }
-    chunks.push(remaining.slice(0, low));
-    remaining = remaining.slice(low);
-  }
-  return chunks;
 }
