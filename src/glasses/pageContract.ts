@@ -6,7 +6,7 @@ export interface PageContract {
   textObject: TextContainerProperty[];
   listObject: ListContainerProperty[];
   imageObject?: ImageContainerProperty[];
-  menuObject: MenuContainerProperty;
+  menuObject?: MenuContainerProperty;
 }
 
 export function pageCount(page: Omit<PageContract, 'containerTotalNum'>): number {

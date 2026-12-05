@@ -1,4 +1,5 @@
-import { ListContainerProperty, ListItemContainerProperty, MenuContainerProperty, TextContainerProperty } from '@evenrealities/even_hub_sdk';
+import { ListContainerProperty, ListItemContainerProperty, MenuContainerProperty, MenuItemProperty, TextContainerProperty } from '@evenrealities/even_hub_sdk';
+import { MENU_CANCEL } from '../menus';
 import { pageCount, type PageContract } from '../pageContract';
 
 export function buildVoiceDialogPage(notice = 'Choose what to do next'): PageContract {
@@ -14,7 +15,7 @@ export function buildVoiceDialogPage(notice = 'Choose what to do next'): PageCon
       isEventCapture: 1, zOrderIndex: 2,
       itemContainer: new ListItemContainerProperty({ itemCount: 3, itemWidth: 0, isItemSelectBorderEn: 1, itemName: ['Send audio', 'Transcribe', 'Cancel'] }),
     })],
-    menuObject: new MenuContainerProperty({ menuItems: [] }),
+    menuObject: new MenuContainerProperty({ menuItems: [new MenuItemProperty({ itemName: 'Cancel', itemID: MENU_CANCEL })] }),
   };
   return { ...page, containerTotalNum: pageCount(page) };
 }
