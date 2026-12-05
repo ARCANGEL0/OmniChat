@@ -10,6 +10,7 @@ import { ChatListScreen } from './screens/ChatListScreen';
 import { ConversationScreen } from './screens/ConversationScreen';
 import { SpeechSettingsScreen } from './screens/SpeechSettingsScreen';
 import { StatusView } from './components/StatusView';
+import { connectionErrorMessage } from '../services/connection';
 
 interface PhoneAppProps {
   isLoading: boolean;
@@ -76,15 +77,28 @@ export function PhoneApp(props: PhoneAppProps) {
     const scope = `chats:${accountID}`;
     const generation = appStore.beginRequest(scope);
     setLoadError('');
-    try {
-      const result = await client.listChatsUpTo(120, { accountIDs: [accountID] });
+    const publish = (chats: BeeperChat[]) => {
       if (!appStore.isLatestRequest(scope, generation)) return;
-      appStore.setChats(accountID, false, result.chats.filter(chat => !chat.isArchived));
-      appStore.setChats(accountID, true, result.chats.filter(chat => chat.isArchived));
-    } catch {
-      if (appStore.isLatestRequest(scope, generation)) setLoadError('Could not load this account. Check the connection and try again.');
+      appStore.setChats(accountID, false, chats.filter(chat => !chat.isArchived));
+      appStore.setChats(accountID, true, chats.filter(chat => chat.isArchived));
+    };
+    let lastError: unknown;
+    // One retry: a single slow page should not fail the account.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        // Publish each page as it arrives so the list fills progressively.
+        const result = await client.listChatsUpTo(120, { accountIDs: [accountID] }, publish);
+        publish(result.chats);
+        return;
+      } catch (error) {
+        lastError = error;
+      }
     }
-  }, [client]);
+    if (appStore.isLatestRequest(scope, generation)) {
+      const network = props.accounts.find(account => account.accountID === accountID)?.network || 'this account';
+      setLoadError(`Could not load ${network}: ${connectionErrorMessage(lastError)}`);
+    }
+  }, [client, props.accounts]);
 
   const loadMessages = useCallback(async (accountID: string, chatID: string) => {
     if (!client) return;
