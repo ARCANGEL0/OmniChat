@@ -57,6 +57,29 @@ describe('G2 hardware page contract', () => {
     expect(label.startsWith('A very long group chat')).toBe(true);
   });
 
+  it('normalizes decorative Unicode names into the firmware glyph set within 64 bytes', () => {
+    // Small-caps letters plus stacked combining marks: 38 chars but 69 UTF-8 bytes.
+    const decorated = 'ᴀ͍̦ʀ́͛ᴄ̗̖ʜ͜ᴀ̩̄ɴͫɢ̞ᴇ̧ʟ̃ᴏ̭ · ʀ̳ᴇ̏ᴀ͍ʟ̦ ᴀᴄᴄᴏᴜɴᴛ ɴᴀᴍᴇ ʜᴇʀᴇ ᴛᴏᴏ';
+    const page = buildNetworkListPage([{ ...account, user: { id: 'u', fullName: decorated } }]);
+    const label = page.listObject[0].itemContainer!.itemName![0];
+    expect(new TextEncoder().encode(label).length).toBeLessThanOrEqual(64);
+    expect([...label].every(char => char.charCodeAt(0) >= 0x20 && char.charCodeAt(0) <= 0xff)).toBe(true);
+    expect(label).toContain('ARCHANGELO');
+    expect(hardwareViolations(page)).toEqual([]);
+  });
+
+  it('keeps Latin-1 accents readable in message bubbles', () => {
+    const page = buildConversationPage(chat(1), [{ ...message(1, false), text: 'Olá, está tudo bem? ✅' }]);
+    const bubble = page.textObject.find(item => item.containerName?.startsWith('bubble'))!;
+    expect(bubble.content).toContain('Olá, está tudo bem?');
+  });
+
+  it('rejects labels over 64 bytes even when under 64 characters', () => {
+    const bad = buildNetworkListPage([account]);
+    bad.listObject[0].itemContainer!.itemName = ['é'.repeat(40)];
+    expect(hardwareViolations(bad)[0]).toMatch(/64/);
+  });
+
   it('rejects pages that hardware would reject', () => {
     const bad = buildNetworkListPage([account]);
     bad.listObject[0].itemContainer!.itemName = ['x'.repeat(65)];

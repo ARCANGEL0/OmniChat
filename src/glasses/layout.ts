@@ -1,4 +1,4 @@
-import { MAX_LIST_LABEL, MAX_TEXT_CONTENT } from './glassText';
+import { MAX_LIST_LABEL, MAX_TEXT_CONTENT, utf8Length } from './glassText';
 import type { PageContract } from './pageContract';
 
 /**
@@ -23,13 +23,13 @@ export function assertPageContract(page: PageContract): void {
     if ((container.xPosition ?? 0) + (container.width ?? 0) > 576 || (container.yPosition ?? 0) + (container.height ?? 0) > 288) throw new Error('Container exceeds the G2 canvas');
   }
   for (const text of page.textObject) {
-    const length = text.content?.length ?? 0;
-    if (length < 1 || length > MAX_TEXT_CONTENT) throw new Error(`Text content must be 1-${MAX_TEXT_CONTENT} characters`);
+    const length = utf8Length(text.content ?? '');
+    if (length < 1 || length > MAX_TEXT_CONTENT) throw new Error(`Text content must be 1-${MAX_TEXT_CONTENT} bytes`);
   }
   for (const list of page.listObject) {
     const items = list.itemContainer?.itemName ?? [];
     if (items.length < 1 || items.length > 20 || list.itemContainer?.itemCount !== items.length) throw new Error('List must have 1-20 items matching itemCount');
-    if (items.some(item => !item || item.length > MAX_LIST_LABEL)) throw new Error(`List labels must be 1-${MAX_LIST_LABEL} characters`);
+    if (items.some(item => !item || utf8Length(item) > MAX_LIST_LABEL)) throw new Error(`List labels must be 1-${MAX_LIST_LABEL} bytes`);
   }
   if (page.menuObject && !(page.menuObject.menuItems?.length)) throw new Error('Menu must have items or be omitted');
 }

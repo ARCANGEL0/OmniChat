@@ -28,5 +28,5 @@ export function buildChatListPage(account: BeeperAccount, chats: BeeperChat[], a
 /** List label for a chat; unread count is kept visible even when the title is truncated. */
 export function chatLabel(chat: BeeperChat): string {
   const unread = chat.unreadCount ? ` [${chat.unreadCount}]` : '';
-  return `${glassLabel(chat.title, 'Chat').slice(0, 64 - unread.length)}${unread}`;
+  return `${glassLabel(chat.title, 'Chat', 64 - unread.length)}${unread}`;
 }

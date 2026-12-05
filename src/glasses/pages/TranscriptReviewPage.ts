@@ -1,3 +1,4 @@
+import { glassContent } from '../glassText';
 import { MenuContainerProperty, MenuItemProperty, TextContainerProperty } from '@evenrealities/even_hub_sdk';
 import { pageCount, type PageContract } from '../pageContract';
 import { MENU_CANCEL, MENU_RECORD_AGAIN, MENU_SEND_AUDIO, MENU_SEND_TEXT } from '../menus';
@@ -12,7 +13,7 @@ export function buildTranscriptReviewPage(transcript: string, page = 0): PageCon
     textObject: [new TextContainerProperty({
       containerID: 1, containerName: 'transcript', xPosition: 12, yPosition: 12, width: 552, height: 264,
       borderWidth: 1, borderColor: 8, borderRadius: 6, paddingLength: 8,
-      content: `Review transcript ${pageIndex + 1}/${pageCountValue}\n\n${content}`, isEventCapture: 1, textColor: 3, zOrderIndex: 1,
+      content: glassContent(`Review transcript ${pageIndex + 1}/${pageCountValue}\n\n${content}`), isEventCapture: 1, textColor: 3, zOrderIndex: 1,
     })],
     listObject: [],
     menuObject: new MenuContainerProperty({ menuItems: [

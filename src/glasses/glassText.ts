@@ -1,30 +1,63 @@
-/** Firmware limit for a single list item label. */
+/** Firmware limit for a single list item label, in UTF-8 bytes. */
 export const MAX_LIST_LABEL = 64;
-/** Firmware limit for text content passed to create/rebuild. */
+/** Firmware limit for text content passed to create/rebuild, in UTF-8 bytes. */
 export const MAX_TEXT_CONTENT = 1000;
 
-/**
- * Make arbitrary user text safe for a G2 list item: single line, no control
- * characters, no glyphs outside the Basic Multilingual Plane (emoji are not in
- * the firmware font), and within the 64-character firmware cap.
- */
-export function glassLabel(text: string | undefined, fallback = 'Untitled'): string {
-  const clean = Array.from(text ?? '')
-    .map(char => {
-      const code = char.codePointAt(0) ?? 0;
-      if (code > 0xffff) return '';
-      if (code < 0x20 || code === 0x7f || code === 0xfe0f || code === 0x200d) return ' ';
-      return char;
-    })
-    .join('')
-    .replace(/\s+/g, ' ')
-    .trim();
-  const value = clean || fallback;
-  return value.length <= MAX_LIST_LABEL ? value : `${value.slice(0, MAX_LIST_LABEL - 1).trimEnd()}…`;
+const encoder = new TextEncoder();
+export const utf8Length = (text: string): number => encoder.encode(text).length;
+
+/** Latin-1 code points the G2 font does not include. */
+const MISSING_LATIN1 = new Set([0xa8, 0xaf, 0xb4, 0xb5, 0xb8]);
+
+/** Small-caps / IPA letters commonly used in decorative display names. */
+const SMALL_CAPS: Record<string, string> = {
+  ᴀ: 'A', ʙ: 'B', ᴄ: 'C', ᴅ: 'D', ᴇ: 'E', ꜰ: 'F', ғ: 'F', ɢ: 'G', ʜ: 'H', ɪ: 'I', ᴊ: 'J', ᴋ: 'K', ʟ: 'L',
+  ᴍ: 'M', ɴ: 'N', ᴏ: 'O', ᴘ: 'P', ǫ: 'Q', ʀ: 'R', ꜱ: 'S', ᴛ: 'T', ᴜ: 'U', ᴠ: 'V', ᴡ: 'W', ʏ: 'Y', ᴢ: 'Z',
+  '…': '...', '–': '-', '—': '-', '‘': "'", '’': "'", '“': '"', '”': '"', '•': '-', '·': '-',
+};
+
+function supported(code: number, allowNewline: boolean): boolean {
+  if (allowNewline && code === 0x0a) return true;
+  return (code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff && !MISSING_LATIN1.has(code));
 }
 
-/** Clamp text container content to the firmware create/rebuild limit. */
+/**
+ * Map arbitrary text onto the G2 firmware glyph set (ASCII + Latin-1).
+ * Glyphs outside it are rejected or dropped by the glasses, and combining
+ * marks inflate the byte length past firmware limits.
+ */
+export function toGlassGlyphs(text: string, allowNewline = false): string {
+  let out = '';
+  for (const char of (text ?? '').normalize('NFC')) {
+    const mapped = SMALL_CAPS[char];
+    if (mapped) { out += mapped; continue; }
+    const code = char.codePointAt(0) ?? 0;
+    if (supported(code, allowNewline)) { out += char; continue; }
+    if (code < 0x20 || code === 0x7f) { out += ' '; continue; }
+    // Try the compatibility decomposition (e.g. "ŝ" -> "s", "ﬁ" -> "fi"), keeping only supported base glyphs.
+    for (const part of char.normalize('NFKD')) {
+      const partCode = part.codePointAt(0) ?? 0;
+      if (supported(partCode, false)) out += part;
+    }
+  }
+  return out;
+}
+
+function clampBytes(text: string, maxBytes: number): string {
+  if (utf8Length(text) <= maxBytes) return text;
+  const chars = [...text];
+  while (chars.length && utf8Length(`${chars.join('')}...`) > maxBytes) chars.pop();
+  return `${chars.join('').trimEnd()}...`;
+}
+
+/** Make arbitrary user text safe for a single G2 list item. */
+export function glassLabel(text: string | undefined, fallback = 'Untitled', maxBytes = MAX_LIST_LABEL): string {
+  const clean = toGlassGlyphs(text ?? '').replace(/\s+/g, ' ').trim();
+  return clampBytes(clean || fallback, maxBytes);
+}
+
+/** Make arbitrary user text safe for a G2 text container. */
 export function glassContent(text: string): string {
-  const value = text.replace(/[\u{10000}-\u{10FFFF}]/gu, '');
-  return value.length <= MAX_TEXT_CONTENT ? value || ' ' : `${value.slice(0, MAX_TEXT_CONTENT - 1)}…`;
+  const clean = toGlassGlyphs(text, true).replace(/[ \t]+/g, ' ');
+  return clampBytes(clean.trim() ? clean : ' ', MAX_TEXT_CONTENT);
 }
