@@ -4,6 +4,7 @@ const out = 'docs/screenshots/glasses';
 fs.mkdirSync(out, { recursive: true });
 let lastLog = 0;
 let menuEvents = 0;
+let menuCloses = 0;
 async function input(action) {
   const response = await fetch(`${base}/api/input`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
   if (!response.ok) throw new Error(`${action}: ${response.status} ${await response.text()}`);
@@ -24,6 +25,14 @@ async function waitMenuOpen() {
     await new Promise(resolve => setTimeout(resolve, 250));
   }
   throw new Error('Context menu did not open');
+}
+async function waitMenuClose() {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const closes = (await logs()).filter(entry => entry.message.includes('"sysEvent":{"eventType":5}'));
+    if (closes.length > menuCloses) { menuCloses = closes.length; await new Promise(resolve => setTimeout(resolve, 350)); return; }
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error('Context menu did not close');
 }
 async function waitRoute(route, screenshot) {
   for (let attempt = 0; attempt < 40; attempt++) {
@@ -55,11 +64,13 @@ await input('context_menu');
 await waitMenuOpen();
 await input('down');
 await input('click');
+await waitMenuClose();
 await waitRoute('chats', 'after-archive');
 await input('context_menu');
 await waitMenuOpen();
 await input('down');
 await input('click');
+await waitMenuClose();
 await waitRoute('chats', 'archived-chats');
 await input('context_menu');
 await waitMenuOpen();
