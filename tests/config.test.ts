@@ -27,6 +27,13 @@ describe('serialized configuration updates', () => {
     expect(config.speechApiLanguage).toBe('en');
   });
 
+  it('falls back to browser storage when the production bridge is unavailable', async () => {
+    vi.stubEnv('DEV', false);
+    await updateApiConfig('https://beeper.example', 'production-token');
+    expect((await getConfig()).apiToken).toBe('production-token');
+    vi.unstubAllEnvs();
+  });
+
   it('continues processing later updates after a rejected mutation', async () => {
     await expect(updateConfig(() => { throw new Error('failed write'); })).rejects.toThrow('failed write');
     await updateApiConfig('https://beeper.example', 'next-token');
