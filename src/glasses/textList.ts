@@ -1,7 +1,9 @@
 import { MenuContainerProperty, TextContainerProperty } from '@evenrealities/even_hub_sdk';
 import { pxTruncate } from '@evenrealities/pretext';
 import { glassContent, toGlassGlyphs } from './glassText';
-import { pageCount, type PageContract } from './pageContract';
+import { needsUnicodeRaster } from './unicodeText';
+import { unicodeImagePart, type ImagePart } from './chrome';
+import { pageCount, type GlassesRenderPlan, type PageContract } from './pageContract';
 
 /** Rows that fit the 240px list body at the firmware's ~27px line height. */
 export const VISIBLE_ROWS = 7;
@@ -22,30 +24,49 @@ export interface TextListOptions {
 export const clampCursor = (cursor: number, count: number): number => Math.max(0, Math.min(cursor, Math.max(0, count - 1)));
 
 /**
- * A selectable list drawn as plain text with a ">" cursor: swipe moves the
- * cursor, tap selects it. This is the rendering that works on real G2
- * hardware; native list containers are avoided because the firmware rejects
- * some list pages the simulator accepts.
+ * Text cursor list with cached Unicode title slices. Cursor changes never
+ * alter image signatures, so selection remains a flicker-free text update.
  */
-export function buildTextListPage(options: TextListOptions): PageContract {
+export function buildTextListRenderPlan(options: TextListOptions): GlassesRenderPlan {
   const count = options.labels.length;
   const cursor = clampCursor(options.cursor, count);
   const start = Math.max(0, Math.min(cursor - Math.floor(VISIBLE_ROWS / 2), count - VISIBLE_ROWS));
+  const visible = options.labels.slice(start, start + VISIBLE_ROWS);
+  const hasUnicode = !options.dialog && visible.some(needsUnicodeRaster);
   const rows = count
-    ? options.labels.slice(start, start + VISIBLE_ROWS).map((label, offset) => {
-        const line = pxTruncate(toGlassGlyphs(label).replace(/\s+/g, ' ').trim() || 'Untitled', options.dialog ? 330 : 520);
-        return `${start + offset === cursor ? '>' : ' '} ${line}`;
+    ? visible.map((label, offset) => {
+        const line = hasUnicode ? '' : pxTruncate(toGlassGlyphs(label).replace(/\s+/g, ' ').trim() || 'Untitled', options.dialog ? 330 : 480);
+        return `${start + offset === cursor ? '▶' : ' '} ${line}`;
       })
     : [`  ${options.emptyLabel}`];
   const position = count > 1 ? `  ${cursor + 1}/${count}` : '';
+  const parts: ImagePart[] = [];
+
+  if (hasUnicode) {
+    [visible.slice(0, 4), visible.slice(4)].forEach((slice, index) => {
+      if (!slice.length) return;
+      const part = unicodeImagePart({
+        id: 20 + index, name: `${options.name}-uni${index}`, text: slice.join('\n'),
+        x: 64, y: 48 + index * 120, width: 288, height: 120, fontSize: 22, lineHeight: 28,
+      });
+      if (part) parts.push(part);
+    });
+  }
+  const headerText = `${options.title}\n${options.subtitle}`;
+  const headerPart = !options.dialog ? unicodeImagePart({
+    id: 22, name: `${options.name}-headimg`, text: headerText,
+    x: 8, y: 4, width: 288, height: 42, fontSize: 18, lineHeight: 20,
+  }) : null;
+  if (headerPart) parts.push(headerPart);
+
   const page = {
     textObject: [
       new TextContainerProperty({
         containerID: 1, containerName: `${options.name}-head`,
         ...(options.dialog
           ? { xPosition: 80, yPosition: 28, width: 416, height: 72, borderWidth: 1, borderColor: 8, borderRadius: 8, paddingLength: 8 }
-          : { xPosition: 8, yPosition: 4, width: 560, height: 42 }),
-        content: glassContent(`${options.title}${position}\n${options.subtitle}`), textColor: 4, zOrderIndex: 1,
+          : { xPosition: 8, yPosition: 4, width: 560, height: 42, borderWidth: 1, borderColor: 3, borderRadius: 0, paddingLength: 2 }),
+        content: headerPart ? glassContent(position || ' ') : glassContent(`${options.title}${position}\n${options.subtitle}`), textColor: 4, zOrderIndex: 1,
       }),
       new TextContainerProperty({
         containerID: 2, containerName: `${options.name}-list`,
@@ -56,7 +77,13 @@ export function buildTextListPage(options: TextListOptions): PageContract {
       }),
     ],
     listObject: [],
+    ...(parts.length ? { imageObject: parts.map(part => part.container) } : {}),
     ...(options.menu ? { menuObject: options.menu } : {}),
   };
-  return { ...page, containerTotalNum: pageCount(page) };
+  return { page: { ...page, containerTotalNum: pageCount(page) }, imageJobs: parts.map(part => part.job) };
+}
+
+/** Compatibility wrapper for tests and callers that only need native fields. */
+export function buildTextListPage(options: TextListOptions): PageContract {
+  return buildTextListRenderPlan(options).page;
 }

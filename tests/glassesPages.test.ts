@@ -33,7 +33,7 @@ describe('glasses page contracts', () => {
   it('builds a native account list with a refresh menu', () => {
     const page = buildNetworkListPage([account]);
     assertContract(page);
-    expect(page.textObject.find(item => item.isEventCapture === 1)?.content).toContain('> WhatsApp - Personal');
+    expect(page.textObject.find(item => item.isEventCapture === 1)?.content).toContain('▶ WhatsApp - Personal');
     expect(page.menuObject?.menuItems?.[0].itemName).toBe('Refresh');
   });
 
@@ -95,7 +95,7 @@ describe('glasses page contracts', () => {
   it('offers explicit audio, transcription, and cancel choices', () => {
     const page = buildVoiceDialogPage();
     assertContract(page);
-    expect(page.textObject.find(item => item.isEventCapture === 1)?.content).toBe('> Send audio\n  Transcribe\n  Cancel');
+    expect(page.textObject.find(item => item.isEventCapture === 1)?.content).toBe('▶ Send audio\n  Transcribe\n  Cancel');
   });
 
   it('uses archive and unarchive labels appropriate to the current chat', () => {

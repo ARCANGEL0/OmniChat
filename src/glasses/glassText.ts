@@ -8,6 +8,7 @@ export const utf8Length = (text: string): number => encoder.encode(text).length;
 
 /** Latin-1 code points the G2 font does not include. */
 const MISSING_LATIN1 = new Set([0xa8, 0xaf, 0xb4, 0xb5, 0xb8]);
+const SAFE_G2_SYMBOLS = new Set([...'▶▲▼◀│─━▁▂▃▄▅▆▇█●○■□★☆'].map(char => char.codePointAt(0)));
 
 /** Small-caps / IPA letters commonly used in decorative display names. */
 const SMALL_CAPS: Record<string, string> = {
@@ -18,6 +19,7 @@ const SMALL_CAPS: Record<string, string> = {
 
 function supported(code: number, allowNewline: boolean): boolean {
   if (allowNewline && code === 0x0a) return true;
+  if (SAFE_G2_SYMBOLS.has(code)) return true;
   return (code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff && !MISSING_LATIN1.has(code));
 }
 

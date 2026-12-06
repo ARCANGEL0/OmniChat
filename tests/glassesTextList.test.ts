@@ -22,14 +22,14 @@ describe('cursor text lists (text containers, no native list containers)', () =>
     const page = buildNetworkListPage([account, { ...account, accountID: 'wa', network: 'WhatsApp' }], 1);
     expect(page.listObject).toEqual([]);
     assertPageContract(page);
-    expect(body(page)).toContain('> WhatsApp - Personal');
+    expect(body(page)).toContain('▶ WhatsApp - Personal');
     expect(body(page)).toContain('  Discord - Personal');
   });
 
   it('shows every chat by windowing around the cursor instead of capping at 20', () => {
     const page = buildChatListPage(account, Array.from({ length: 40 }, (_, i) => chat(i)), false, 33);
     assertPageContract(page);
-    expect(body(page)).toContain('> Channel 33');
+    expect(body(page)).toContain('▶ Channel 33');
     expect(body(page)).not.toContain('Channel 0\n');
     expect(page.textObject[0].content).toContain('34/40');
   });
@@ -37,7 +37,7 @@ describe('cursor text lists (text containers, no native list containers)', () =>
   it('renders the voice dialog choices as a cursor list', () => {
     const page = buildVoiceDialogPage('Choose', 1);
     assertPageContract(page);
-    expect(body(page)).toContain('> Transcribe');
+    expect(body(page)).toContain('▶ Transcribe');
   });
 
   it('uses the composer as the event-capture container in conversations', () => {

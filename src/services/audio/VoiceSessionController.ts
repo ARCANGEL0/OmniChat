@@ -7,6 +7,7 @@ export interface VoiceSnapshot {
   pcmBytes: number;
   waveform: string;
   transcript: string;
+  levels: number[];
   error?: string;
 }
 interface VoiceBridge {
@@ -22,7 +23,7 @@ interface VoiceOptions {
 }
 
 const GLYPHS = '▁▂▃▄▅▆▇█';
-const initialSnapshot = (): VoiceSnapshot => ({ state: 'idle', pcmBytes: 0, waveform: '', transcript: '' });
+const initialSnapshot = (): VoiceSnapshot => ({ state: 'idle', pcmBytes: 0, waveform: '', transcript: '', levels: [] });
 
 export class VoiceSessionController {
   snapshot: VoiceSnapshot = initialSnapshot();
@@ -73,7 +74,7 @@ export class VoiceSessionController {
     const elapsed = Math.max(0, Math.floor((Date.now() - this.startedAt) / 1000));
     const minutes = String(Math.floor(elapsed / 60)).padStart(2, '0');
     const seconds = String(elapsed % 60).padStart(2, '0');
-    this.snapshot = { ...this.snapshot, waveform: `${minutes}:${seconds} ${bars.map(level => GLYPHS[level]).join('')}` };
+    this.snapshot = { ...this.snapshot, waveform: `${minutes}:${seconds} ${bars.map(level => GLYPHS[level]).join('')}`, levels: [...bars] };
     this.options.onChange({ ...this.snapshot });
     if (Date.now() - this.startedAt >= this.maxDurationMs) void this.stop();
   };

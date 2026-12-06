@@ -3,7 +3,8 @@ import { measureTextWrap, pxTruncate } from '@evenrealities/pretext';
 import { formatMessageText, type BeeperChat, type BeeperMessage } from '../../services/beeperClient';
 import { glassContent, toGlassGlyphs } from '../glassText';
 import { menuFor } from '../menus';
-import { pageCount, type PageContract } from '../pageContract';
+import { pageCount, type GlassesRenderPlan, type PageContract } from '../pageContract';
+import { unicodeImagePart, voiceFooterPart } from '../chrome';
 
 /*
  * Conversation layout that renders reliably on real G2
@@ -26,6 +27,9 @@ interface ConversationOptions {
   composer?: string;
   messagePage?: number;
   selectedMessageID?: string;
+  now?: string;
+  recording?: boolean;
+  voiceLevels?: number[];
 }
 interface Unit {
   message: BeeperMessage;
@@ -96,7 +100,7 @@ const mk = (id: number, name: string, x: number, w: number, y: number, h: number
     content, textColor: bright, isEventCapture: capture ? 1 : 0, zOrderIndex: id,
   });
 
-export function buildConversationPage(chat: BeeperChat, messages: BeeperMessage[], options: ConversationOptions = {}): PageContract {
+export function buildConversationRenderPlan(chat: BeeperChat, messages: BeeperMessage[], options: ConversationOptions = {}): GlassesRenderPlan {
   const isGroup = chat.type === 'group';
   const units: Unit[] = messages.flatMap(message => {
     const body = formatMessageText(message) || `[${String(message.type ?? 'message').toLowerCase()}]`;
@@ -131,25 +135,35 @@ export function buildConversationPage(chat: BeeperChat, messages: BeeperMessage[
     slots[0] = { ...slots[0], bubble: 'No messages yet', show: true, bx: 0, h: LINE_H + RESERVE };
   }
 
-  const pageLabel = pageCountValue > 1 ? `  ${pageIndex + 1}/${pageCountValue}` : '';
+  const progressLength = pageCountValue > 1 ? Math.max(1, Math.round(((pageIndex + 1) / pageCountValue) * 8)) : 0;
+  const progress = progressLength ? `  ${'━'.repeat(progressLength)}${'─'.repeat(8 - progressLength)}` : '';
+  const headerPart = unicodeImagePart({ id: 20, name: 'chat-title', text: chat.title || 'Conversation', x: 8, y: 4, width: 288, height: 34, fontSize: 20, lineHeight: 26 });
+  const footerPart = voiceFooterPart(options.voiceLevels, options.recording);
+  const parts = [...(headerPart ? [headerPart] : []), footerPart];
+  const title = headerPart ? '' : pxTruncate(chat.title || 'Conversation', 300);
+  const header = `${title.padEnd(44, ' ')}${options.now ?? ''}`;
   const page = {
     textObject: [
       new TextContainerProperty({
         containerID: 1, containerName: 'topbar', xPosition: 1, yPosition: 2, width: 574, height: 38, paddingLength: 2,
-        borderWidth: 2, borderColor: 12, borderRadius: 0, content: glassContent(pxTruncate(chat.title || 'Conversation', 540)),
+        borderWidth: 2, borderColor: 12, borderRadius: 0, content: glassContent(header),
         isEventCapture: 0, zOrderIndex: 1,
       }),
       ...slots.flatMap((slot, index) => [
         mk(2 + index * 2, `bub${index}`, slot.bx, BUB_W, slot.y, slot.h, slot.bubble, slot.show ? 1 : 0, slot.selected ? 4 : 2, false, slot.selected),
         mk(3 + index * 2, `time${index}`, slot.tx, TIME_W, slot.timeY, slot.th, slot.time, 0, 1),
       ]),
-      mk(11, 'input', 2, 534, 250, 36, glassContent(`${options.composer || 'Tap to dictate'}${pageLabel}`), 1, 3, true),
+      mk(11, 'input', 2, 440, 250, 36, glassContent(`${options.composer || 'Tap to listen'}${progress}`), 1, 3, true),
     ],
     listObject: [],
+    imageObject: parts.map(part => part.container),
     menuObject: menuFor({ name: 'conversation', accountID: chat.accountID, chatID: chat.id }, { archived: chat.isArchived }),
   };
-  // The input border colour.
   page.textObject[page.textObject.length - 1].borderColor = 8;
   page.textObject[page.textObject.length - 1].borderRadius = 0;
-  return { ...page, containerTotalNum: pageCount(page), pageCount: pageCountValue };
+  return { page: { ...page, containerTotalNum: pageCount(page), pageCount: pageCountValue }, imageJobs: parts.map(part => part.job) };
+}
+
+export function buildConversationPage(chat: BeeperChat, messages: BeeperMessage[], options: ConversationOptions = {}): PageContract {
+  return buildConversationRenderPlan(chat, messages, options).page;
 }

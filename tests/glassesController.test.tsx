@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StartUpPageCreateResult } from '@evenrealities/even_hub_sdk';
 import { appStore } from '../src/state/appStore';
 
+vi.mock('../src/glasses/voiceFooter', () => ({ renderVoiceFooter: vi.fn().mockResolvedValue(new Uint8Array([1])) }));
+
 let createCalls = 0;
 let rebuildCalls = 0;
 let lastPage: any;

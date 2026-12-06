@@ -26,8 +26,9 @@ describe('focused message input and pages', () => {
   it('renders focused Japanese text as bitmap jobs within the image budget', () => {
     const plan = buildFocusedMessagePage(chat, message());
     assertPageContract(plan.page);
-    expect(plan.imageJobs.length).toBeGreaterThan(0);
-    expect(plan.imageJobs.length).toBeLessThanOrEqual(2);
+    const contentJobs = plan.imageJobs.filter(job => job.cacheKey.startsWith('m1:'));
+    expect(contentJobs.length).toBeGreaterThan(0);
+    expect(contentJobs.length).toBeLessThanOrEqual(2);
     expect((plan.page.imageObject ?? []).length).toBeLessThanOrEqual(4);
     expect(plan.page.menuObject?.menuItems?.map(item => item.itemID)).toContain(MENU_REPLY);
   });
@@ -35,8 +36,9 @@ describe('focused message input and pages', () => {
   it('renders an actual image attachment with authenticated lazy jobs', () => {
     const plan = buildFocusedMessagePage(chat, message({ type: 'IMAGE', text: '', attachments: [{ id: 'asset', type: 'image', url: 'https://beeper.example.test/asset', mimeType: 'image/jpeg' }] }));
     assertPageContract(plan.page);
-    expect(plan.imageJobs.length).toBeGreaterThan(0);
-    expect(plan.imageJobs.length).toBeLessThanOrEqual(2);
+    const contentJobs = plan.imageJobs.filter(job => job.cacheKey.startsWith('asset'));
+    expect(contentJobs.length).toBeGreaterThan(0);
+    expect(contentJobs.length).toBeLessThanOrEqual(2);
     expect(plan.imageJobs[0].cacheKey).toContain('asset');
   });
 

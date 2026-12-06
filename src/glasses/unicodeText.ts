@@ -1,4 +1,10 @@
-import '@fontsource/noto-sans-jp/japanese-400.css';
+import notoJapaneseUrl from '@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-400-normal.woff2?url';
+
+if (typeof FontFace !== 'undefined' && typeof document !== 'undefined' && document.fonts) {
+  const font = new FontFace('Noto Sans JP', `url(${notoJapaneseUrl})`, { style: 'normal', weight: '400' });
+  document.fonts.add(font);
+  void font.load().catch(() => undefined);
+}
 
 export interface UnicodeImageRequest {
   text: string;
