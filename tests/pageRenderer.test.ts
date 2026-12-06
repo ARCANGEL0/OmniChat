@@ -39,6 +39,15 @@ describe('renderGlassesPage', () => {
     expect(payload.textObject).toHaveLength(1);
   });
 
+  it('whitelists native fields when a render plan carries image jobs', async () => {
+    const bridge = { createStartUpPageContainer: vi.fn(), rebuildPageContainer: vi.fn().mockResolvedValue(true) };
+    const renderPlan = { ...page, imageJobs: [{ containerID: 20, cacheKey: 'internal' }] };
+    await renderGlassesPage(bridge, true, renderPlan);
+    const payload = bridge.rebuildPageContainer.mock.calls[0][0].toJson();
+    expect(payload).not.toHaveProperty('imageJobs');
+    expect(payload).not.toHaveProperty('pageCount');
+  });
+
   it('uses rebuilds after startup and rejects native failure', async () => {
     const bridge = {
       createStartUpPageContainer: vi.fn(),

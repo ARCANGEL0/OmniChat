@@ -1,4 +1,5 @@
 import type { ImageContainerProperty, ListContainerProperty, MenuContainerProperty, TextContainerProperty } from '@evenrealities/even_hub_sdk';
+import type { ImageJob } from './imageJobs';
 
 export interface PageContract {
   containerTotalNum: number;
@@ -7,6 +8,11 @@ export interface PageContract {
   listObject: ListContainerProperty[];
   imageObject?: ImageContainerProperty[];
   menuObject?: MenuContainerProperty;
+}
+
+export interface GlassesRenderPlan {
+  page: PageContract;
+  imageJobs: ImageJob[];
 }
 
 export function pageCount(page: Omit<PageContract, 'containerTotalNum'>): number {

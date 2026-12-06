@@ -20,8 +20,13 @@ function withTimeout<T>(operation: Promise<T>, label: string): Promise<T> {
 
 /** Only SDK fields may cross the bridge; Object.assign preserves unknown keys. */
 function nativePage(page: PageContract): Omit<PageContract, 'pageCount'> {
-  const { pageCount: _pageCount, ...native } = page;
-  return native;
+  return {
+    containerTotalNum: page.containerTotalNum,
+    textObject: page.textObject,
+    listObject: page.listObject,
+    ...(page.imageObject ? { imageObject: page.imageObject } : {}),
+    ...(page.menuObject ? { menuObject: page.menuObject } : {}),
+  };
 }
 
 /** Everything about a page except text contents: if equal, contents can be updated in place. */
