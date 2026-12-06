@@ -7,8 +7,8 @@ export function mockBeeper(): Plugin {
     { accountID: 'telegram-main', network: 'Telegram', bridge: { id: 'telegram', provider: 'cloud', type: 'telegram' }, status: 'connected', user: { id: 'self-telegram', fullName: 'Personal' } },
   ];
   const chats = [
-    { id: 'japanese', accountID: 'whatsapp-personal', title: '日本語のグループ', type: 'group', participants: { items: [], hasMore: false, total: 3 }, lastActivity: '2026-12-05T10:00:00Z', unreadCount: 2, isArchived: false, isMuted: false, isPinned: false },
-    { id: 'maya', accountID: 'whatsapp-personal', title: 'Maya', type: 'single', participants: { items: [], hasMore: false, total: 0 }, lastActivity: '2026-12-04T10:00:00Z', unreadCount: 2, isArchived: false, isMuted: false, isPinned: false },
+    { id: 'japanese', accountID: 'whatsapp-personal', title: '日本語のグループ', imgURL: '/v1/assets/fixture-image', type: 'group', participants: { items: [], hasMore: false, total: 3 }, lastActivity: '2026-12-05T10:00:00Z', unreadCount: 2, isArchived: false, isMuted: false, isPinned: false },
+    { id: 'maya', accountID: 'whatsapp-personal', title: 'Maya', imgURL: '/v1/assets/fixture-image', type: 'single', participants: { items: [], hasMore: false, total: 0 }, lastActivity: '2026-12-04T10:00:00Z', unreadCount: 2, isArchived: false, isMuted: false, isPinned: false },
     { id: 'alex', accountID: 'whatsapp-personal', title: 'Alex', type: 'single', participants: { items: [], hasMore: false, total: 0 }, lastActivity: '2026-12-03T10:00:00Z', unreadCount: 0, isArchived: false, isMuted: false, isPinned: false },
     { id: 'old-chat', accountID: 'whatsapp-personal', title: 'Archived example', type: 'single', participants: { items: [], hasMore: false, total: 0 }, lastActivity: '2026-12-01T10:00:00Z', unreadCount: 0, isArchived: true, isMuted: false, isPinned: false },
     { id: 'design-room', accountID: 'discord-team', title: 'Design review', type: 'group', participants: { items: [], hasMore: false, total: 4 }, lastActivity: '2026-12-04T09:00:00Z', unreadCount: 4, isArchived: false, isMuted: false, isPinned: false },

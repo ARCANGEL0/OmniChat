@@ -35,8 +35,8 @@ describe('renderGlassesPage', () => {
     await renderGlassesPage(bridge, true, transcript);
     const payload = bridge.rebuildPageContainer.mock.calls[0][0].toJson();
     expect(payload).not.toHaveProperty('pageCount');
-    expect(payload.containerTotalNum).toBe(1);
-    expect(payload.textObject).toHaveLength(1);
+    expect(payload.containerTotalNum).toBe(2);
+    expect(payload.textObject).toHaveLength(2);
   });
 
   it('whitelists native fields when a render plan carries image jobs', async () => {

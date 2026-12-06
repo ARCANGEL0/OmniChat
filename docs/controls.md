@@ -21,7 +21,8 @@
 - In a focused message, swipe to move between messages or through parts of a long message. The menu contains **Reply**, **Close**, and **Change app**.
 - **Reply** quotes the exact focused message for phone text, transcribed text, or an audio reply. A quote is cleared only after a successful send or explicit cancellation.
 - After stopping choose **Send audio**, **Transcribe**, or **Cancel**. Nothing sends on stop alone.
-- Transcription review offers **Send text**, **Send audio**, **Record again**, and **Cancel**.
+- Transcription review visibly offers **Send as text**, **Send as voice note**, **Listen again**, and **Cancel**. Hold to move the action cursor, tap to confirm, and swipe to navigate a long transcript. Native menu shortcuts remain available.
+- Chat lists use two cached visual panels for profile photos (or initials) and original Unicode titles. Real Beeper `mxc://`, `localmxc://`, file, and HTTP assets are fetched through the configured server's authenticated asset route.
 - Japanese and other unsupported scripts are rendered from bundled/local fonts into cached 4-bit images. Ordinary Latin text and cursor movement stay native; photos use authenticated, sequential image transfers.
 - Inner double-tap goes back or cancels the current voice flow. Root double-tap invokes the system exit confirmation.
 

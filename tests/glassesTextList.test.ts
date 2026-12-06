@@ -4,7 +4,7 @@ import { assertPageContract } from '../src/glasses/layout';
 import { renderGlassesPage } from '../src/glasses/pageRenderer';
 import { reduceGlassesEvent } from '../src/glasses/events';
 import { buildNetworkListPage } from '../src/glasses/pages/NetworkListPage';
-import { buildChatListPage } from '../src/glasses/pages/ChatListPage';
+import { buildChatListPage, buildChatListRenderPlan } from '../src/glasses/pages/ChatListPage';
 import { buildConversationPage } from '../src/glasses/pages/ConversationPage';
 import { buildVoiceDialogPage } from '../src/glasses/pages/VoiceDialogPage';
 import type { BeeperAccount, BeeperChat } from '../src/services/beeperClient';
@@ -27,11 +27,12 @@ describe('cursor text lists (text containers, no native list containers)', () =>
   });
 
   it('shows every chat by windowing around the cursor instead of capping at 20', () => {
-    const page = buildChatListPage(account, Array.from({ length: 40 }, (_, i) => chat(i)), false, 33);
-    assertPageContract(page);
-    expect(body(page)).toContain('▶ Channel 33');
-    expect(body(page)).not.toContain('Channel 0\n');
-    expect(page.textObject[0].content).toContain('34/40');
+    const plan = buildChatListRenderPlan(account, Array.from({ length: 40 }, (_, i) => chat(i)), false, 33);
+    assertPageContract(plan.page);
+    expect(body(plan.page)).toContain('▶');
+    expect(plan.imageJobs.map(job => job.cacheKey).join('|')).toContain('Channel 33');
+    expect(plan.imageJobs.map(job => job.cacheKey).join('|')).not.toContain('Channel 0\n');
+    expect(plan.page.textObject[0].content).toContain('34/40');
   });
 
   it('renders the voice dialog choices as a cursor list', () => {

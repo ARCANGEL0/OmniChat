@@ -49,8 +49,7 @@ describe('glasses native bridge readiness', () => {
     render(<GlassesUI beeperConfig={null} />);
     expect(bridge.createStartUpPageContainer).not.toHaveBeenCalled();
     resolveBridge(bridge);
-    await new Promise(resolve => setTimeout(resolve, 100));
-    expect(createCalls).toBe(1);
+    await waitFor(() => expect(createCalls).toBe(1));
   });
 
   it('renders provided accounts in the native network list', async () => {
@@ -89,8 +88,7 @@ describe('glasses native bridge readiness', () => {
   it('rebuilds when navigation changes after the bridge is ready', async () => {
     render(<GlassesUI beeperConfig={null} />);
     resolveBridge(bridge);
-    await new Promise(resolve => setTimeout(resolve, 100));
-    expect(createCalls).toBe(1);
+    await waitFor(() => expect(createCalls).toBe(1));
     appStore.navigate({ type: 'selectAccount', accountID: 'discord-main' });
     await waitFor(() => expect(rebuildCalls).toBeGreaterThan(0));
   });

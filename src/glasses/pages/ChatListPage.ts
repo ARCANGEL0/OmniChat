@@ -18,12 +18,15 @@ export function chatLabel(chat: BeeperChat): string {
 export const chatOriginalLabel = (chat: BeeperChat): string =>
   `${chat.title || 'Chat'}${chat.unreadCount ? ` [${chat.unreadCount}]` : ''}`;
 
-export function buildChatListRenderPlan(account: BeeperAccount, chats: BeeperChat[], archived: boolean, cursor = 0): GlassesRenderPlan {
+export function buildChatListRenderPlan(account: BeeperAccount, chats: BeeperChat[], archived: boolean, cursor = 0, beeperConfig?: { baseUrl: string; token: string } | null): GlassesRenderPlan {
   const accountLabel = account.network || account.bridge?.type || 'Connected account';
+  const visible = visibleChats(account, chats, archived);
   return buildTextListRenderPlan({
     name: 'chat', title: accountLabel,
     subtitle: archived ? 'Archived chats' : account.user.fullName || 'Active chats',
-    labels: visibleChats(account, chats, archived).map(chatOriginalLabel), cursor,
+    labels: visible.map(chatOriginalLabel), cursor,
+    visualChats: visible,
+    beeperConfig,
     emptyLabel: archived ? 'No archived chats' : 'No active chats',
     menu: menuFor({ name: 'chats', accountID: account.accountID, archived }),
   });

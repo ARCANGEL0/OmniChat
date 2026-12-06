@@ -4,6 +4,8 @@ import { glassContent, toGlassGlyphs } from './glassText';
 import { needsUnicodeRaster } from './unicodeText';
 import { unicodeImagePart, type ImagePart } from './chrome';
 import { pageCount, type GlassesRenderPlan, type PageContract } from './pageContract';
+import { chatVisualPart } from './chatVisuals';
+import type { BeeperChat } from '../services/beeperClient';
 
 /** Rows that fit the 240px list body at the firmware's ~27px line height. */
 export const VISIBLE_ROWS = 7;
@@ -19,6 +21,8 @@ export interface TextListOptions {
   menu?: MenuContainerProperty;
   /** Optional framed dialog geometry instead of the full-width list. */
   dialog?: boolean;
+  visualChats?: BeeperChat[];
+  beeperConfig?: { baseUrl: string; token: string } | null;
 }
 
 export const clampCursor = (cursor: number, count: number): number => Math.max(0, Math.min(cursor, Math.max(0, count - 1)));
@@ -32,7 +36,8 @@ export function buildTextListRenderPlan(options: TextListOptions): GlassesRender
   const cursor = clampCursor(options.cursor, count);
   const start = Math.max(0, Math.min(cursor - Math.floor(VISIBLE_ROWS / 2), count - VISIBLE_ROWS));
   const visible = options.labels.slice(start, start + VISIBLE_ROWS);
-  const hasUnicode = !options.dialog && visible.some(needsUnicodeRaster);
+  const visual = options.visualChats?.slice(start, start + VISIBLE_ROWS);
+  const hasUnicode = !options.dialog && (Boolean(visual) || visible.some(needsUnicodeRaster));
   const rows = count
     ? visible.map((label, offset) => {
         const line = hasUnicode ? '' : pxTruncate(toGlassGlyphs(label).replace(/\s+/g, ' ').trim() || 'Untitled', options.dialog ? 330 : 480);
@@ -42,7 +47,15 @@ export function buildTextListRenderPlan(options: TextListOptions): GlassesRender
   const position = count > 1 ? `  ${cursor + 1}/${count}` : '';
   const parts: ImagePart[] = [];
 
-  if (hasUnicode) {
+  if (visual) {
+    [visual.slice(0, 4), visual.slice(4)].forEach((slice, index) => {
+      if (!slice.length) return;
+      parts.push(chatVisualPart({
+        id: 20 + index, name: `${options.name}-vis${index}`, chats: slice,
+        x: 0, y: 48 + index * 120, width: 288, height: 120, config: options.beeperConfig,
+      }));
+    });
+  } else if (hasUnicode) {
     [visible.slice(0, 4), visible.slice(4)].forEach((slice, index) => {
       if (!slice.length) return;
       const part = unicodeImagePart({

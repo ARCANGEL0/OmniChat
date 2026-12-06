@@ -26,8 +26,8 @@ export function ChatList({ chats, onSelect }: ChatListProps) {
   );
 }
 
-function formatChatTime(value: string): string {
-  const date = new Date(value);
+function formatChatTime(value?: string): string {
+  const date = new Date(value ?? '');
   if (Number.isNaN(date.getTime())) return '';
   const today = new Date();
   return date.toDateString() === today.toDateString()

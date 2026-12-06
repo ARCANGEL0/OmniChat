@@ -28,7 +28,7 @@ export interface AppState {
 const initialState = (): AppState => ({ route: { name: 'networks' }, chats: {}, messages: {}, requests: {}, archive: {}, drafts: {}, replyTargets: {} });
 const chatKey = (accountID: string, archived: boolean) => JSON.stringify([accountID, archived]);
 const messageKey = (accountID: string, chatID: string) => JSON.stringify([accountID, chatID]);
-const recentFirst = (a: BeeperChat, b: BeeperChat) => b.lastActivity.localeCompare(a.lastActivity);
+const recentFirst = (a: BeeperChat, b: BeeperChat) => String(b.lastActivity ?? '').localeCompare(String(a.lastActivity ?? ''));
 
 export class AppStore {
   private state: AppState = initialState();
