@@ -18,7 +18,8 @@ export function mockBeeper(): Plugin {
     { id: 'jp1', chatID: 'japanese', accountID: 'whatsapp-personal', senderID: 'maya', senderName: 'Maya', timestamp: '2026-12-05T10:10:00Z', sortKey: '1', type: 'TEXT', text: '<blockquote>こんにちは<br>元気ですか？</blockquote>', isSender: false },
     { id: 'jp-image', chatID: 'japanese', accountID: 'whatsapp-personal', senderID: 'maya', senderName: 'Maya', timestamp: '2026-12-05T10:12:00Z', sortKey: '2', type: 'IMAGE', text: '', attachments: [{ id: 'fixture-image', type: 'image', url: '/v1/assets/fixture-image', mimeType: 'image/png' }], isSender: false },
     { id: 'm1', chatID: 'maya', accountID: 'whatsapp-personal', senderID: 'maya', senderName: 'Maya', timestamp: '2026-12-04T10:10:00Z', sortKey: '1', type: 'TEXT', text: 'Hey! Are we still on for the design review?', isSender: false },
-    { id: 'm2', chatID: 'maya', accountID: 'whatsapp-personal', senderID: 'self', senderName: 'Me', timestamp: '2026-12-04T10:12:00Z', sortKey: '2', type: 'TEXT', text: 'Absolutely. See you at six.', isSender: true },
+    { id: 'm2', chatID: 'maya', accountID: 'whatsapp-personal', senderID: 'self', senderName: 'Me', timestamp: '2026-12-04T10:12:00Z', sortKey: '2', type: 'TEXT', text: 'Absolutely. See you at six.', isSender: true, reactions: [{ id: 'maya:✅', participantID: 'maya', reactionKey: '✅', emoji: true }, { id: 'alex:✅', participantID: 'alex', reactionKey: '✅', emoji: true }] },
+    { id: 'm3-reaction', chatID: 'maya', accountID: 'whatsapp-personal', senderID: 'maya', senderName: 'Maya', timestamp: '2026-12-04T10:13:00Z', sortKey: '3', type: 'REACTION', linkedMessageID: 'm2', isSender: false },
   ];
   return {
     name: 'omnichat-mock-beeper',

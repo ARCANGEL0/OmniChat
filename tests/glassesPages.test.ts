@@ -33,7 +33,7 @@ describe('glasses page contracts', () => {
   it('builds a native account list with a refresh menu', () => {
     const page = buildNetworkListPage([account]);
     assertContract(page);
-    expect(page.textObject.find(item => item.isEventCapture === 1)?.content).toContain('▶ WhatsApp - Personal');
+    expect(page.textObject.find(item => item.containerName === 'network-name')?.content).toBe('WhatsApp');
     expect(page.menuObject?.menuItems?.[0].itemName).toBe('Refresh');
   });
 

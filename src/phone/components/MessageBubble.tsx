@@ -1,4 +1,5 @@
 import { formatMessageText, type BeeperMessage } from '../../services/beeperClient';
+import { reactionSummary } from '../../glasses/reactions';
 
 interface MessageBubbleProps {
   message: BeeperMessage;
@@ -8,6 +9,7 @@ interface MessageBubbleProps {
 export function MessageBubble({ message, showSender }: MessageBubbleProps) {
   const direction = message.isSender ? 'outgoing' : 'incoming';
   const attachments = message.attachments ?? [];
+  const reactions = reactionSummary(message);
   return (
     <article className={`message-line ${direction}`} data-testid={`message-${direction}`} data-direction={direction}>
       <div className="message-bubble">
@@ -21,6 +23,9 @@ export function MessageBubble({ message, showSender }: MessageBubbleProps) {
           return <a key={attachment.id || index} className="attachment-link" href={url} target="_blank" rel="noreferrer">{attachment.filename || attachment.fileName || 'Open attachment'}</a>;
         })}
         {!message.text && !attachments.length && message.type !== 'TEXT' && <p className="message-system">{message.type.toLowerCase()} update</p>}
+        {reactions.length > 0 && <span className="message-reactions" aria-label="Message reactions">
+          {reactions.map(reaction => <span className="message-reaction" key={reaction.key}>{reaction.key}{reaction.count > 1 ? reaction.count : ''}</span>)}
+        </span>}
         <time dateTime={message.timestamp}>{formatTime(message.timestamp)}</time>
       </div>
     </article>

@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-const base = 'http://127.0.0.1:9898';
+const base = process.env.OMNICHAT_SIM_URL || 'http://127.0.0.1:9898';
 const out = 'docs/screenshots/glasses';
 fs.mkdirSync(out, { recursive: true });
 let lastLog = 0;
@@ -14,7 +14,7 @@ async function shot(name) {
   if (!response.ok) throw new Error(`screenshot ${name}: ${response.status}`);
   fs.writeFileSync(`${out}/${name}.png`, Buffer.from(await response.arrayBuffer()));
 }
-async function until(text, timeout = 60000) {
+async function until(text, timeout = 20000) {
   for (let i = 0; i < timeout / 250; i++) {
     const match = (await logs()).find(entry => entry.id > lastLog && entry.message.includes(text));
     if (match) { lastLog = match.id; return match; }

@@ -9,6 +9,7 @@ import { menuForFocusedMessage } from '../menus';
 import { pageCount, type GlassesRenderPlan } from '../pageContract';
 import type { ImageJob } from '../imageJobs';
 import { unicodeImagePart, voiceFooterPart } from '../chrome';
+import { reactionPart } from '../reactions';
 
 interface FocusedOptions {
   part?: number;
@@ -55,7 +56,7 @@ export function buildFocusedMessagePage(chat: BeeperChat, message: BeeperMessage
   const images: ImageContainerProperty[] = [];
 
   if (attachment) {
-    const layout = imgLayout(4 / 3, 8, 560);
+    const layout = imgLayout(16 / 9, 8, 560);
     layout.boxes.forEach((box, index) => {
       const containerID = 20 + index;
       const containerName = `focus-img${index}`;
@@ -97,6 +98,11 @@ export function buildFocusedMessagePage(chat: BeeperChat, message: BeeperMessage
   const footerPart = voiceFooterPart(options.voiceLevels, options.recording);
   images.push(...(headerPart ? [headerPart.container] : []), footerPart.container);
   imageJobs.push(...(headerPart ? [headerPart.job] : []), footerPart.job);
+  const reaction = reactionPart(message, 25, 16, 212);
+  if (reaction) {
+    images.push(reaction.container);
+    imageJobs.push(reaction.job);
+  }
 
   const page = {
     textObject: [

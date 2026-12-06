@@ -18,12 +18,12 @@ const chat = (index: number): BeeperChat => ({
 const body = (page: ReturnType<typeof buildChatListPage>) => page.textObject.find(item => item.isEventCapture === 1)!.content!;
 
 describe('cursor text lists (text containers, no native list containers)', () => {
-  it('renders networks as text with a cursor and no list container', () => {
+  it('renders networks as a horizontal logo carousel with no native list container', () => {
     const page = buildNetworkListPage([account, { ...account, accountID: 'wa', network: 'WhatsApp' }], 1);
     expect(page.listObject).toEqual([]);
     assertPageContract(page);
-    expect(body(page)).toContain('▶ WhatsApp - Personal');
-    expect(body(page)).toContain('  Discord - Personal');
+    expect(page.textObject.find(item => item.containerName === 'network-name')?.content).toBe('WhatsApp');
+    expect(page.imageObject?.some(item => item.containerName === 'network-center' && item.width === 96)).toBe(true);
   });
 
   it('shows every chat by windowing around the cursor instead of capping at 20', () => {
@@ -68,8 +68,9 @@ describe('flicker-free updates', () => {
 
   it('upgrades text in place when only content changed (cursor move)', async () => {
     const b = bridge();
-    const previous = buildNetworkListPage([account, account], 0);
-    const next = buildNetworkListPage([account, account], 1);
+    const accounts = [account, { ...account, network: 'Telegram' }, { ...account, network: 'WhatsApp' }, { ...account, network: 'Signal' }];
+    const previous = buildNetworkListPage(accounts, 1);
+    const next = buildNetworkListPage(accounts, 2);
     expect(await renderGlassesPage(b, true, next, previous)).toBe('upgraded');
     expect(b.rebuildPageContainer).not.toHaveBeenCalled();
     expect(b.textContainerUpgrade).toHaveBeenCalled();

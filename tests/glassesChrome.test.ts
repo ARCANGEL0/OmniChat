@@ -12,13 +12,14 @@ const chat: BeeperChat = { id: 'chat', accountID: 'a', title: '日本語のグ�
 const message: BeeperMessage = { id: 'm', chatID: 'chat', accountID: 'a', senderID: 's', senderName: 'Maya', timestamp: '2026-01-01T00:00:00Z', sortKey: '1', type: 'TEXT', text: 'こんにちは', isSender: false };
 
 describe('G2 Unicode chrome and structured lists', () => {
-  it('renders original Japanese account names without rerasterizing on cursor movement', () => {
+  it('keeps the app icon cached while carousel selection changes', () => {
     const accounts = [account, { ...account, accountID: 'b', user: { id: 'v', fullName: 'Work' } }];
     const first = buildNetworkListRenderPlan(accounts, 0);
     const second = buildNetworkListRenderPlan(accounts, 1);
     assertPageContract(first.page);
-    expect(first.imageJobs.length).toBeGreaterThan(0);
-    expect(imageJobSignature(first.imageJobs)).toBe(imageJobSignature(second.imageJobs));
+    const appIcon = (plan: typeof first) => plan.imageJobs.filter(job => job.cacheKey === 'omnichat-icon');
+    expect(imageJobSignature(appIcon(first))).toBe(imageJobSignature(appIcon(second)));
+    expect(imageJobSignature(first.imageJobs)).not.toBe(imageJobSignature(second.imageJobs));
   });
 
   it('adds a clock and mic/cava footer without duplicate page counters', () => {

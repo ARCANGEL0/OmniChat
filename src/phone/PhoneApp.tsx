@@ -11,6 +11,7 @@ import { ConversationScreen } from './screens/ConversationScreen';
 import { SpeechSettingsScreen } from './screens/SpeechSettingsScreen';
 import { StatusView } from './components/StatusView';
 import { connectionErrorMessage } from '../services/connection';
+import { startBeeperPolling } from '../services/polling';
 
 interface PhoneAppProps {
   isLoading: boolean;
@@ -116,6 +117,15 @@ export function PhoneApp(props: PhoneAppProps) {
     if (route.name === 'chats') void loadAccount(route.accountID);
     if (route.name === 'conversation') void loadMessages(route.accountID, route.chatID);
   }, [route, loadAccount, loadMessages]);
+
+  useEffect(() => {
+    if (!client || (import.meta.env.DEV && import.meta.env.VITE_OMNICHAT_DEMO === '1')) return;
+    if (route.name !== 'conversation' && route.name !== 'chats') return;
+    const load = route.name === 'conversation'
+      ? () => loadMessages(route.accountID, route.chatID)
+      : () => loadAccount(route.accountID);
+    return startBeeperPolling(load, route.name === 'conversation' ? 3000 : 15000);
+  }, [client, route, loadAccount, loadMessages]);
 
   if (props.isLoading) return <StatusView title="Opening OmniChat" message="Restoring your connection and workspaces…" />;
   if (!props.isAuthenticated) return <SetupScreen initialError={props.startupError} onConnect={async (url, token) => {

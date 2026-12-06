@@ -32,6 +32,7 @@ const legacyListContainer = (itemName: string[]) => new ListContainerProperty({
 const legacyList = (): PageContract => {
   const page = buildNetworkListPage([]);
   page.textObject = [{ ...page.textObject[0] } as PageContract['textObject'][number]];
+  page.imageObject = undefined;
   page.containerTotalNum = 2;
   return page;
 };

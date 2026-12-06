@@ -5,6 +5,7 @@ import { glassContent, toGlassGlyphs } from '../glassText';
 import { menuFor } from '../menus';
 import { pageCount, type GlassesRenderPlan, type PageContract } from '../pageContract';
 import { unicodeImagePart, voiceFooterPart } from '../chrome';
+import { reactionPart, reactionSummary } from '../reactions';
 
 /*
  * Conversation layout that renders reliably on real G2
@@ -118,8 +119,8 @@ export function buildConversationRenderPlan(chat: BeeperChat, messages: BeeperMe
   let y = AREA_Y;
   const slots = Array.from({ length: SLOTS }, (_, index) => {
     const unit = visible[index];
-    if (!unit) return { bubble: ' ', time: ' ', y: AREA_Y, h: 40, timeY: AREA_Y, th: 40, bx: 0, tx: 0, show: false, selected: false };
-    const h = unit.lines * LINE_H + RESERVE;
+    if (!unit) return { bubble: ' ', time: ' ', y: AREA_Y, h: 40, timeY: AREA_Y, th: 40, bx: 0, tx: 0, show: false, selected: false, message: undefined };
+    const h = unit.lines * LINE_H + RESERVE + (reactionSummary(unit.message).length ? 28 : 0);
     const th = LINE_H + RESERVE;
     const mine = !!unit.message.isSender;
     const slot = {
@@ -127,6 +128,7 @@ export function buildConversationRenderPlan(chat: BeeperChat, messages: BeeperMe
       // Incoming left / outgoing right, using two fixed slot positions.
       bx: mine ? TIME_W + 4 : 0, tx: mine ? 0 : 574 - TIME_W, show: true,
       selected: unit.message.id === options.selectedMessageID,
+      message: unit.message,
     };
     y += h + GAP;
     return slot;
@@ -140,6 +142,9 @@ export function buildConversationRenderPlan(chat: BeeperChat, messages: BeeperMe
   const headerPart = unicodeImagePart({ id: 20, name: 'chat-title', text: chat.title || 'Conversation', x: 8, y: 4, width: 288, height: 34, fontSize: 20, lineHeight: 26 });
   const footerPart = voiceFooterPart(options.voiceLevels, options.recording);
   const parts = [...(headerPart ? [headerPart] : []), footerPart];
+  const selectedSlot = slots.find(slot => slot.selected && slot.message);
+  const reaction = selectedSlot?.message ? reactionPart(selectedSlot.message, 25, selectedSlot.bx + 8, selectedSlot.y + selectedSlot.h - 30) : null;
+  if (reaction) parts.push(reaction);
   const title = headerPart ? '' : pxTruncate(chat.title || 'Conversation', 300);
   const header = `${title.padEnd(44, ' ')}${options.now ?? ''}`;
   const page = {

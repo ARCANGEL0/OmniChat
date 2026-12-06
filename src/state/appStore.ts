@@ -124,7 +124,7 @@ export class AppStore {
   }
 
   setMessages(accountID: string, chatID: string, messages: BeeperMessage[]): void {
-    this.state = { ...this.state, messages: { ...this.state.messages, [messageKey(accountID, chatID)]: [...messages] } };
+    this.state = { ...this.state, messages: { ...this.state.messages, [messageKey(accountID, chatID)]: messages.filter(message => message.type !== 'REACTION' && !message.isDeleted && !message.isHidden) } };
     this.emit();
   }
 
