@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderGlassesPage } from '../src/glasses/pageRenderer';
 import { StartUpPageCreateResult } from '@evenrealities/even_hub_sdk';
 import { buildNetworkListPage } from '../src/glasses/pages/NetworkListPage';
+import { buildTranscriptReviewPage } from '../src/glasses/pages/TranscriptReviewPage';
 
 const page = buildNetworkListPage([]);
 
@@ -22,6 +23,20 @@ describe('renderGlassesPage', () => {
     };
     expect(await renderGlassesPage(bridge, false, page)).toBe('rebuilt');
     expect(bridge.rebuildPageContainer).toHaveBeenCalledOnce();
+  });
+
+  it('strips internal pagination metadata from native rebuild payloads', async () => {
+    const bridge = {
+      createStartUpPageContainer: vi.fn(),
+      rebuildPageContainer: vi.fn().mockResolvedValue(true),
+    };
+    const transcript = buildTranscriptReviewPage('Short transcript');
+    expect(transcript.pageCount).toBe(1);
+    await renderGlassesPage(bridge, true, transcript);
+    const payload = bridge.rebuildPageContainer.mock.calls[0][0].toJson();
+    expect(payload).not.toHaveProperty('pageCount');
+    expect(payload.containerTotalNum).toBe(1);
+    expect(payload.textObject).toHaveLength(1);
   });
 
   it('uses rebuilds after startup and rejects native failure', async () => {

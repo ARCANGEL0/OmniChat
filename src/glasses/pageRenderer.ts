@@ -18,6 +18,12 @@ function withTimeout<T>(operation: Promise<T>, label: string): Promise<T> {
   return Promise.race([operation, timeout]).finally(() => clearTimeout(timer));
 }
 
+/** Only SDK fields may cross the bridge; Object.assign preserves unknown keys. */
+function nativePage(page: PageContract): Omit<PageContract, 'pageCount'> {
+  const { pageCount: _pageCount, ...native } = page;
+  return native;
+}
+
 /** Everything about a page except text contents: if equal, contents can be updated in place. */
 function layoutKey(page: PageContract): string {
   return JSON.stringify({ ...page, textObject: page.textObject.map(({ content: _content, ...rest }) => rest) });
@@ -30,7 +36,7 @@ export async function renderGlassesPage(
   previous?: PageContract,
 ): Promise<'created' | 'rebuilt' | 'upgraded'> {
   if (!started) {
-    const result = await withTimeout(bridge.createStartUpPageContainer(new CreateStartUpPageContainer(page)), 'startup');
+    const result = await withTimeout(bridge.createStartUpPageContainer(new CreateStartUpPageContainer(nativePage(page))), 'startup');
     if (result === StartUpPageCreateResult.success) return 'created';
     if (result !== StartUpPageCreateResult.invalid) throw new Error(`Glasses startup failed: ${result}`);
   } else if (previous && bridge.textContainerUpgrade && layoutKey(previous) === layoutKey(page)) {
@@ -46,7 +52,7 @@ export async function renderGlassesPage(
     }
     if (upgraded) return 'upgraded';
   }
-  const ok = await withTimeout(bridge.rebuildPageContainer(new RebuildPageContainer(page)), 'rebuild');
+  const ok = await withTimeout(bridge.rebuildPageContainer(new RebuildPageContainer(nativePage(page))), 'rebuild');
   if (!ok) throw new Error('Glasses rebuild failed');
   return 'rebuilt';
 }
