@@ -1,0 +1,89 @@
+import { TextContainerProperty, ImageContainerProperty } from '@evenrealities/even_hub_sdk';
+import { pxTruncate } from '@evenrealities/pretext';
+import { formatMessageText, type BeeperChat, type BeeperMessage } from '../../services/beeperClient';
+import { glassContent } from '../glassText';
+import { needsUnicodeRaster, renderUnicodeImage } from '../unicodeText';
+import { imgLayout, renderImageSlices } from '../imagePreview';
+import { imageAttachmentFor, loadMessageImage } from '../messageMedia';
+import { menuForFocusedMessage } from '../menus';
+import { pageCount, type GlassesRenderPlan } from '../pageContract';
+import type { ImageJob } from '../imageJobs';
+
+interface FocusedOptions {
+  part?: number;
+  composer?: string;
+  now?: string;
+  beeperConfig?: { baseUrl: string; token: string } | null;
+}
+
+function textParts(text: string, unicode: boolean): string[] {
+  const chars = [...text];
+  const size = unicode ? 60 : 850;
+  if (!chars.length) return ['[media]'];
+  const parts: string[] = [];
+  for (let index = 0; index < chars.length; index += size) parts.push(chars.slice(index, index + size).join(''));
+  return parts;
+}
+
+export function buildFocusedMessagePage(chat: BeeperChat, message: BeeperMessage, options: FocusedOptions = {}): GlassesRenderPlan {
+  const attachment = imageAttachmentFor(message);
+  const text = formatMessageText(message) || `[${message.type.toLowerCase()}]`;
+  const unicode = !attachment && needsUnicodeRaster(text);
+  const parts = textParts(text, unicode);
+  const part = Math.max(0, Math.min(options.part ?? 0, parts.length - 1));
+  const content = parts[part];
+  const imageJobs: ImageJob[] = [];
+  const images: ImageContainerProperty[] = [];
+
+  if (attachment) {
+    const layout = imgLayout(4 / 3, 8, 560);
+    layout.boxes.forEach((box, index) => {
+      const containerID = 20 + index;
+      const containerName = `focus-img${index}`;
+      images.push(new ImageContainerProperty({ containerID, containerName, xPosition: box.x, yPosition: box.y, width: box.w, height: box.h, zOrderIndex: containerID }));
+      imageJobs.push({
+        containerID, containerName, cacheKey: `${attachment.id}:${box.w}x${box.h}`,
+        load: async () => {
+          if (!options.beeperConfig) throw new Error('Beeper is not connected');
+          const bitmap = await loadMessageImage(attachment, options.beeperConfig);
+          try {
+            const slices = await renderImageSlices(bitmap, layout);
+            return slices[index];
+          } finally { bitmap.close(); }
+        },
+      });
+    });
+  } else if (unicode) {
+    const layout = imgLayout(288 / 192, 8, 560);
+    layout.boxes.forEach((box, index) => {
+      const containerID = 20 + index;
+      const containerName = `focus-text${index}`;
+      images.push(new ImageContainerProperty({ containerID, containerName, xPosition: box.x, yPosition: box.y, width: box.w, height: box.h, zOrderIndex: containerID }));
+      imageJobs.push({
+        containerID, containerName, cacheKey: `${message.id}:unicode:${part}:${layout.canvas.w}x${layout.canvas.h}`,
+        load: async () => {
+          const bytes = await renderUnicodeImage({ text: content, width: layout.canvas.w, height: layout.canvas.h, fontSize: 22, lineHeight: 28 });
+          const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+          const bitmap = await createImageBitmap(new Blob([buffer], { type: 'image/png' }));
+          try {
+            const slices = await renderImageSlices(bitmap, layout);
+            return slices[index];
+          } finally { bitmap.close(); }
+        },
+      });
+    });
+  }
+
+  const page = {
+    textObject: [
+      new TextContainerProperty({ containerID: 1, containerName: 'topbar', xPosition: 1, yPosition: 2, width: 460, height: 38, paddingLength: 2, borderWidth: 2, borderColor: 12, borderRadius: 0, content: glassContent(pxTruncate(chat.title || 'Conversation', 420)), isEventCapture: 0, zOrderIndex: 1 }),
+      new TextContainerProperty({ containerID: 9, containerName: 'clock', xPosition: 465, yPosition: 2, width: 109, height: 38, paddingLength: 2, borderWidth: 2, borderColor: 12, borderRadius: 0, content: options.now ?? ' ', isEventCapture: 0, zOrderIndex: 9 }),
+      new TextContainerProperty({ containerID: 2, containerName: 'focus-body', xPosition: 8, yPosition: 48, width: 560, height: 196, paddingLength: 6, borderWidth: 1, borderColor: 3, borderRadius: 6, content: attachment || unicode ? ' ' : glassContent(content), textColor: 2, isEventCapture: 0, zOrderIndex: 2 }),
+      new TextContainerProperty({ containerID: 11, containerName: 'input', xPosition: 2, yPosition: 250, width: 534, height: 36, paddingLength: 2, borderWidth: 1, borderColor: 8, borderRadius: 0, content: glassContent(options.composer || 'Hold to close'), textColor: 3, isEventCapture: 1, zOrderIndex: 11 }),
+    ],
+    listObject: [],
+    ...(images.length ? { imageObject: images } : {}),
+    menuObject: menuForFocusedMessage(),
+  };
+  return { page: { ...page, containerTotalNum: pageCount(page), pageCount: parts.length }, imageJobs };
+}

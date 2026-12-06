@@ -25,6 +25,7 @@ const SLOTS = 3;
 interface ConversationOptions {
   composer?: string;
   messagePage?: number;
+  selectedMessageID?: string;
 }
 interface Unit {
   message: BeeperMessage;
@@ -88,10 +89,10 @@ function paginate(units: Unit[]): Unit[][] {
   return pages;
 }
 
-const mk = (id: number, name: string, x: number, w: number, y: number, h: number, content: string, border: number, bright: number, capture = false) =>
+const mk = (id: number, name: string, x: number, w: number, y: number, h: number, content: string, border: number, bright: number, capture = false, highlight = false) =>
   new TextContainerProperty({
     containerID: id, containerName: name, xPosition: x, yPosition: y, width: w, height: h, paddingLength: 2,
-    borderWidth: border, borderColor: border ? 3 : 0, borderRadius: border ? 6 : 0,
+    borderWidth: border, borderColor: highlight ? 12 : border ? 3 : 0, borderRadius: border ? 6 : 0,
     content, textColor: bright, isEventCapture: capture ? 1 : 0, zOrderIndex: id,
   });
 
@@ -104,13 +105,16 @@ export function buildConversationPage(chat: BeeperChat, messages: BeeperMessage[
   });
   const pages = paginate(units);
   const pageCountValue = Math.max(1, pages.length);
-  const pageIndex = Math.max(0, Math.min(options.messagePage ?? 0, pageCountValue - 1));
+  const selectedPage = options.selectedMessageID
+    ? pages.findIndex(units => units.some(unit => unit.message.id === options.selectedMessageID))
+    : -1;
+  const pageIndex = Math.max(0, Math.min(selectedPage >= 0 ? selectedPage : options.messagePage ?? 0, pageCountValue - 1));
   const visible = pages[pageIndex] ?? [];
 
   let y = AREA_Y;
   const slots = Array.from({ length: SLOTS }, (_, index) => {
     const unit = visible[index];
-    if (!unit) return { bubble: ' ', time: ' ', y: AREA_Y, h: 40, timeY: AREA_Y, th: 40, bx: 0, tx: 0, show: false };
+    if (!unit) return { bubble: ' ', time: ' ', y: AREA_Y, h: 40, timeY: AREA_Y, th: 40, bx: 0, tx: 0, show: false, selected: false };
     const h = unit.lines * LINE_H + RESERVE;
     const th = LINE_H + RESERVE;
     const mine = !!unit.message.isSender;
@@ -118,6 +122,7 @@ export function buildConversationPage(chat: BeeperChat, messages: BeeperMessage[
       bubble: unit.text, time: timeOf(unit.message), y, h, th, timeY: y + Math.max(0, Math.round((h - th) / 2)),
       // Incoming left / outgoing right, using two fixed slot positions.
       bx: mine ? TIME_W + 4 : 0, tx: mine ? 0 : 574 - TIME_W, show: true,
+      selected: unit.message.id === options.selectedMessageID,
     };
     y += h + GAP;
     return slot;
@@ -135,7 +140,7 @@ export function buildConversationPage(chat: BeeperChat, messages: BeeperMessage[
         isEventCapture: 0, zOrderIndex: 1,
       }),
       ...slots.flatMap((slot, index) => [
-        mk(2 + index * 2, `bub${index}`, slot.bx, BUB_W, slot.y, slot.h, slot.bubble, slot.show ? 1 : 0, 2),
+        mk(2 + index * 2, `bub${index}`, slot.bx, BUB_W, slot.y, slot.h, slot.bubble, slot.show ? 1 : 0, slot.selected ? 4 : 2, false, slot.selected),
         mk(3 + index * 2, `time${index}`, slot.tx, TIME_W, slot.timeY, slot.th, slot.time, 0, 1),
       ]),
       mk(11, 'input', 2, 534, 250, 36, glassContent(`${options.composer || 'Tap to dictate'}${pageLabel}`), 1, 3, true),

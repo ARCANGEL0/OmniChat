@@ -1,3 +1,5 @@
+import { ImageRawDataUpdate } from '@evenrealities/even_hub_sdk';
+
 export interface ImageJob {
   containerID: number;
   containerName: string;
@@ -6,11 +8,7 @@ export interface ImageJob {
 }
 
 interface ImageBridge {
-  updateImageRawData(update: {
-    containerID: number;
-    containerName: string;
-    imageData: number[] | Uint8Array | ArrayBuffer | string;
-  }): Promise<string>;
+  updateImageRawData(update: ImageRawDataUpdate): Promise<string>;
 }
 
 export const imageJobSignature = (jobs: ImageJob[]): string =>
@@ -22,7 +20,7 @@ export async function runImageJobs(bridge: ImageBridge, jobs: ImageJob[], isCurr
     if (!isCurrent()) return;
     const imageData = await job.load();
     if (!isCurrent()) return;
-    const result = await bridge.updateImageRawData({ containerID: job.containerID, containerName: job.containerName, imageData });
+    const result = await bridge.updateImageRawData(new ImageRawDataUpdate({ containerID: job.containerID, containerName: job.containerName, imageData }));
     if (result !== 'success') throw new Error(`Glasses image update failed: ${result}`);
   }
 }

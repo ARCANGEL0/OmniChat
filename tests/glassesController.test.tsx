@@ -8,11 +8,14 @@ let createCalls = 0;
 let rebuildCalls = 0;
 let lastPage: any;
 let pages: any[] = [];
+let eventHandler: (event: any) => void;
 const bridge = {
   createStartUpPageContainer: vi.fn(page => { createCalls += 1; lastPage = page; pages.push(page); return Promise.resolve(StartUpPageCreateResult.success); }),
   rebuildPageContainer: vi.fn(page => { rebuildCalls += 1; lastPage = page; pages.push(page); return Promise.resolve(true); }),
-  onEvenHubEvent: vi.fn(() => vi.fn()),
+  onEvenHubEvent: vi.fn(handler => { eventHandler = handler; return vi.fn(); }),
   audioControl: vi.fn().mockResolvedValue(true),
+  textContainerUpgrade: vi.fn().mockResolvedValue(true),
+  updateImageRawData: vi.fn().mockResolvedValue('success'),
 };
 let resolveBridge!: (value: typeof bridge) => void;
 
@@ -35,6 +38,8 @@ describe('glasses native bridge readiness', () => {
     appStore.reset();
     bridge.createStartUpPageContainer.mockClear();
     bridge.rebuildPageContainer.mockClear();
+    bridge.audioControl.mockClear();
+    bridge.updateImageRawData.mockClear();
   });
   afterEach(() => appStore.reset());
 
@@ -60,6 +65,23 @@ describe('glasses native bridge readiness', () => {
     resolveBridge(bridge);
     await new Promise(resolve => setTimeout(resolve, 100));
     expect(lastPage.textObject.some(item => item.containerName === 'topbar')).toBe(true);
+  });
+
+  it('opens the selected message on hold and quotes it from the focused menu', async () => {
+    appStore.restore({ name: 'conversation', accountID: 'discord-main', chatID: 'chat-1' });
+    appStore.setMessages('discord-main', 'chat-1', [{
+      id: 'message-1', chatID: 'chat-1', accountID: 'discord-main', senderID: 'maya', senderName: 'Maya',
+      timestamp: '2026-01-01T00:00:00Z', sortKey: '1', type: 'TEXT', text: 'Focused body', isSender: false,
+    }]);
+    render(<GlassesUI beeperConfig={null} />);
+    resolveBridge(bridge);
+    await new Promise(resolve => setTimeout(resolve, 100));
+    eventHandler({ sysEvent: { eventType: 9, eventSource: 2 } });
+    await waitFor(() => expect(lastPage.textObject.some(item => item.containerName === 'focus-body' && item.content === 'Focused body')).toBe(true));
+    eventHandler({ menuItemClickEvent: { itemID: 103 } });
+    await waitFor(() => expect(appStore.replyTargetFor('discord-main', 'chat-1')?.messageID).toBe('message-1'));
+    eventHandler({ sysEvent: { eventType: 10, eventSource: 2 } });
+    expect(bridge.audioControl).not.toHaveBeenCalled();
   });
 
   it('rebuilds when navigation changes after the bridge is ready', async () => {
