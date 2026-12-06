@@ -147,6 +147,8 @@ export function PhoneApp(props: PhoneAppProps) {
   return <ConversationScreen chat={chat} messages={appStore.messagesFor(route.accountID, route.chatID)}
     draft={appStore.draftFor(route.accountID, route.chatID)}
     onDraftChange={text => appStore.setDraft(route.accountID, route.chatID, text)}
+    replyTarget={appStore.replyTargetFor(route.accountID, route.chatID)}
+    onClearReply={() => appStore.clearReplyTarget(route.accountID, route.chatID)}
     onBack={() => appStore.navigate({ type: 'back', archived: chat.isArchived })}
     onArchive={(chatID, archived) => {
       void appStore.setArchiveState(route.accountID, chatID, archived)
@@ -156,7 +158,11 @@ export function PhoneApp(props: PhoneAppProps) {
     onSend={async text => {
       if (!client) throw new Error('Beeper is not connected');
       try {
-        await client.sendMessage(route.chatID, { text });
+        const replyToMessageID = appStore.replyTargetFor(route.accountID, route.chatID)?.messageID;
+        await client.sendMessage(route.chatID, { text, ...(replyToMessageID ? { replyToMessageID } : {}) });
+        if (replyToMessageID && appStore.replyTargetFor(route.accountID, route.chatID)?.messageID === replyToMessageID) {
+          appStore.clearReplyTarget(route.accountID, route.chatID);
+        }
         appStore.setDraft(route.accountID, route.chatID, '');
         await loadMessages(route.accountID, route.chatID);
       } catch {

@@ -1,6 +1,7 @@
 import type { BeeperChat, BeeperMessage } from '../../services/beeperClient';
 import { Composer } from '../components/Composer';
 import { MessageBubble } from '../components/MessageBubble';
+import type { ReplyTarget } from '../../state/appStore';
 
 interface ConversationScreenProps {
   chat: BeeperChat;
@@ -10,9 +11,11 @@ interface ConversationScreenProps {
   onSend(text: string): Promise<void>;
   onBack(): void;
   onArchive(chatID: string, archived: boolean): void;
+  replyTarget?: ReplyTarget;
+  onClearReply?(): void;
 }
 
-export function ConversationScreen({ chat, messages, draft, onDraftChange, onSend, onBack, onArchive }: ConversationScreenProps) {
+export function ConversationScreen({ chat, messages, draft, onDraftChange, onSend, onBack, onArchive, replyTarget, onClearReply }: ConversationScreenProps) {
   const ordered = [...messages].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   return (
     <main className="conversation-shell">
@@ -32,7 +35,7 @@ export function ConversationScreen({ chat, messages, draft, onDraftChange, onSen
           </div>;
         })}
       </section>
-      <Composer key={`${chat.accountID}:${chat.id}`} chatTitle={chat.title} draft={draft} onDraftChange={onDraftChange} onSend={onSend} />
+      <Composer key={`${chat.accountID}:${chat.id}`} chatTitle={chat.title} draft={draft} onDraftChange={onDraftChange} onSend={onSend} replyTarget={replyTarget} onClearReply={onClearReply} />
     </main>
   );
 }

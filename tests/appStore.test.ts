@@ -77,6 +77,24 @@ describe('AppStore account isolation and request generations', () => {
     expect(store.draftFor('account-a', 'shared-chat')).toBe('');
   });
 
+  it('keeps reply targets scoped by account and chat and clears them explicitly', () => {
+    const store = new AppStore();
+    expect(store.getState().replyTargets).toEqual({});
+    store.setReplyTarget('account-a', 'shared-chat', message('account-a', 'Original <br>text'));
+    store.setReplyTarget('account-b', 'shared-chat', message('account-b', 'Other account'));
+    store.setReplyTarget('account-a', 'other-chat', { ...message('account-a', 'Other chat'), id: 'other-message' });
+
+    expect(store.replyTargetFor('account-a', 'shared-chat')).toMatchObject({ messageID: 'message-account-a', senderName: 'Sender', text: 'Original\ntext' });
+    expect(store.replyTargetFor('account-b', 'shared-chat')?.messageID).toBe('message-account-b');
+    expect(store.replyTargetFor('account-a', 'other-chat')?.messageID).toBe('other-message');
+
+    store.clearReplyTarget('account-a', 'shared-chat');
+    expect(store.replyTargetFor('account-a', 'shared-chat')).toBeUndefined();
+    expect(store.replyTargetFor('account-b', 'shared-chat')).toBeDefined();
+    store.reset();
+    expect(store.getState().replyTargets).toEqual({});
+  });
+
   it('rejects stale request completions independently by scope', () => {
     const store = new AppStore();
     const first = store.beginRequest('chats:whatsapp-one:false');

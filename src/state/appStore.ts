@@ -1,4 +1,4 @@
-import type { BeeperChat, BeeperMessage } from '../services/beeperClient';
+import { formatMessageText, type BeeperChat, type BeeperMessage } from '../services/beeperClient';
 import { reduceNavigation, type NavigationAction, type Route } from './navigation';
 
 export interface ArchiveStatus {
@@ -9,6 +9,12 @@ export interface ArchiveStatus {
 export interface ArchiveClient {
   setChatArchived(chatID: string, archived: boolean): Promise<void>;
 }
+export interface ReplyTarget {
+  messageID: string;
+  senderName: string;
+  text: string;
+}
+
 export interface AppState {
   route: Route;
   chats: Record<string, BeeperChat[]>;
@@ -16,9 +22,10 @@ export interface AppState {
   requests: Record<string, number>;
   archive: Record<string, ArchiveStatus>;
   drafts: Record<string, string>;
+  replyTargets: Record<string, ReplyTarget>;
 }
 
-const initialState = (): AppState => ({ route: { name: 'networks' }, chats: {}, messages: {}, requests: {}, archive: {}, drafts: {} });
+const initialState = (): AppState => ({ route: { name: 'networks' }, chats: {}, messages: {}, requests: {}, archive: {}, drafts: {}, replyTargets: {} });
 const chatKey = (accountID: string, archived: boolean) => JSON.stringify([accountID, archived]);
 const messageKey = (accountID: string, chatID: string) => JSON.stringify([accountID, chatID]);
 const recentFirst = (a: BeeperChat, b: BeeperChat) => b.lastActivity.localeCompare(a.lastActivity);
@@ -132,6 +139,27 @@ export class AppStore {
 
   draftFor(accountID: string, chatID: string): string {
     return this.state.drafts[messageKey(accountID, chatID)] ?? '';
+  }
+
+  setReplyTarget(accountID: string, chatID: string, message: BeeperMessage): void {
+    const target: ReplyTarget = {
+      messageID: message.id,
+      senderName: message.senderName || message.senderID || 'Unknown sender',
+      text: formatMessageText(message),
+    };
+    this.state = { ...this.state, replyTargets: { ...this.state.replyTargets, [messageKey(accountID, chatID)]: target } };
+    this.emit();
+  }
+
+  replyTargetFor(accountID: string, chatID: string): ReplyTarget | undefined {
+    return this.state.replyTargets[messageKey(accountID, chatID)];
+  }
+
+  clearReplyTarget(accountID: string, chatID: string): void {
+    const replyTargets = { ...this.state.replyTargets };
+    delete replyTargets[messageKey(accountID, chatID)];
+    this.state = { ...this.state, replyTargets };
+    this.emit();
   }
 
   beginRequest(scope: string): number {

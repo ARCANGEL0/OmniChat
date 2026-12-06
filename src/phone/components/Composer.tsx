@@ -1,13 +1,16 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import type { ReplyTarget } from '../../state/appStore';
 
 interface ComposerProps {
   chatTitle: string;
   onSend(text: string): Promise<void>;
   draft?: string;
   onDraftChange?(text: string): void;
+  replyTarget?: ReplyTarget;
+  onClearReply?(): void;
 }
 
-export function Composer({ chatTitle, onSend, draft: controlledDraft, onDraftChange }: ComposerProps) {
+export function Composer({ chatTitle, onSend, draft: controlledDraft, onDraftChange, replyTarget, onClearReply }: ComposerProps) {
   const [internalDraft, setInternalDraft] = useState('');
   const draft = controlledDraft ?? internalDraft;
   const [pending, setPending] = useState(false);
@@ -44,6 +47,10 @@ export function Composer({ chatTitle, onSend, draft: controlledDraft, onDraftCha
   return (
     <form className="composer" onSubmit={submit}>
       {error && <p className="form-error" role="alert">{error}. Your draft is still here; try again.</p>}
+      {replyTarget && <div className="reply-preview">
+        <div><strong>Replying to {replyTarget.senderName}</strong><p>{replyTarget.text}</p></div>
+        <button type="button" className="reply-clear" aria-label="Clear reply" onClick={onClearReply}>×</button>
+      </div>}
       <label className="sr-only" htmlFor="message-composer">Message {chatTitle}</label>
       <textarea id="message-composer" rows={1} value={draft} onChange={e => updateDraft(e.target.value)} onKeyDown={keyDown} placeholder={`Message ${chatTitle}`} />
       <button className="send-button" type="submit" disabled={!draft.trim() || pending} aria-label="Send">{pending ? 'Sending…' : 'Send'}</button>
