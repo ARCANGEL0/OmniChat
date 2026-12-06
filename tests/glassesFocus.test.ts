@@ -42,6 +42,21 @@ describe('focused message input and pages', () => {
     expect(plan.imageJobs[0].cacheKey).toContain('asset');
   });
 
+  it('invalidates focused Unicode bitmaps when message content changes', () => {
+    const first = buildFocusedMessagePage(chat, message({ text: '最初の本文' }));
+    const edited = buildFocusedMessagePage(chat, message({ text: '編集された本文' }));
+    expect(first.imageJobs.filter(job => job.cacheKey.startsWith('m1:')).map(job => job.cacheKey))
+      .not.toEqual(edited.imageJobs.filter(job => job.cacheKey.startsWith('m1:')).map(job => job.cacheKey));
+  });
+
+  it('paginates long Latin-1 text by UTF-8 bytes without losing content', () => {
+    const text = 'á'.repeat(1400);
+    const plan = buildFocusedMessagePage(chat, message({ text }));
+    const parts = Array.from({ length: plan.page.pageCount ?? 1 }, (_, part) =>
+      buildFocusedMessagePage(chat, message({ text }), { part }).page.textObject.find(item => item.containerName === 'focus-body')?.content ?? '');
+    expect(parts.join('')).toBe(text);
+  });
+
   it('keeps the selected whole message visible and highlighted in browse mode', () => {
     const messages = ['one', 'two', 'three', 'four'].map((text, index) => message({ id: `m${index}`, text, sortKey: String(index) }));
     const page = buildConversationPage(chat, messages, { selectedMessageID: 'm1' });

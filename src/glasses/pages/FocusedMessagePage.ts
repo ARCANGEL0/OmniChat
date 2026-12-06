@@ -1,7 +1,7 @@
 import { TextContainerProperty, ImageContainerProperty } from '@evenrealities/even_hub_sdk';
 import { pxTruncate } from '@evenrealities/pretext';
 import { formatMessageText, type BeeperChat, type BeeperMessage } from '../../services/beeperClient';
-import { glassContent } from '../glassText';
+import { glassContent, utf8Length } from '../glassText';
 import { needsUnicodeRaster, renderUnicodeImage } from '../unicodeText';
 import { imgLayout, renderImageSlices } from '../imagePreview';
 import { imageAttachmentFor, loadMessageImage } from '../messageMedia';
@@ -21,10 +21,26 @@ interface FocusedOptions {
 
 function textParts(text: string, unicode: boolean): string[] {
   const chars = [...text];
-  const size = unicode ? 60 : 850;
   if (!chars.length) return ['[media]'];
+  if (unicode) {
+    const parts: string[] = [];
+    for (let index = 0; index < chars.length; index += 60) parts.push(chars.slice(index, index + 60).join(''));
+    return parts;
+  }
   const parts: string[] = [];
-  for (let index = 0; index < chars.length; index += size) parts.push(chars.slice(index, index + size).join(''));
+  let current = '';
+  let bytes = 0;
+  for (const char of chars) {
+    const size = utf8Length(char);
+    if (current && bytes + size > 900) {
+      parts.push(current);
+      current = '';
+      bytes = 0;
+    }
+    current += char;
+    bytes += size;
+  }
+  if (current) parts.push(current);
   return parts;
 }
 
@@ -63,7 +79,7 @@ export function buildFocusedMessagePage(chat: BeeperChat, message: BeeperMessage
       const containerName = `focus-text${index}`;
       images.push(new ImageContainerProperty({ containerID, containerName, xPosition: box.x, yPosition: box.y, width: box.w, height: box.h, zOrderIndex: containerID }));
       imageJobs.push({
-        containerID, containerName, cacheKey: `${message.id}:unicode:${part}:${layout.canvas.w}x${layout.canvas.h}`,
+        containerID, containerName, cacheKey: `${message.id}:unicode:${part}:${content}:${layout.canvas.w}x${layout.canvas.h}`,
         load: async () => {
           const bytes = await renderUnicodeImage({ text: content, width: layout.canvas.w, height: layout.canvas.h, fontSize: 22, lineHeight: 28 });
           const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
