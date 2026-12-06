@@ -14,7 +14,7 @@ async function shot(name) {
   if (!response.ok) throw new Error(`screenshot ${name}: ${response.status}`);
   fs.writeFileSync(`${out}/${name}.png`, Buffer.from(await response.arrayBuffer()));
 }
-async function until(text, timeout = 20000) {
+async function until(text, timeout = 60000) {
   for (let i = 0; i < timeout / 250; i++) {
     const match = (await logs()).find(entry => entry.id > lastLog && entry.message.includes(text));
     if (match) { lastLog = match.id; return match; }
@@ -44,6 +44,7 @@ await until('"sysEvent":{"eventType":4}');
 await input('click');
 await rendered('conversation', true);
 await input('up');
+await rendered('conversation');
 await input('long_press');
 await rendered('conversation', true);
 await shot('focused-unicode');

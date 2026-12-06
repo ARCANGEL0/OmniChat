@@ -15,9 +15,14 @@
 - Account tap opens that account's active chats.
 - Chat-list menu contains **Change app** and **Show archived** or **Show active**.
 - Conversation menu contains **Change app** and **Archive** or **Unarchive**.
-- Conversation tap starts recording; another tap stops. Messages stay visible while the composer shows microphone level and elapsed time.
+- Conversation tap starts recording; another tap stops. Messages stay visible while the footer microphone is highlighted and live level bars animate.
+- Swipe in a conversation to select the adjacent message. The selected bubble is highlighted and remains visible.
+- R1 **long-press** opens the selected text or image; long-press again closes it. Long-press release does not start or stop recording. Focus changes never discard a recording.
+- In a focused message, swipe to move between messages or through parts of a long message. The menu contains **Reply**, **Close**, and **Change app**.
+- **Reply** quotes the exact focused message for phone text, transcribed text, or an audio reply. A quote is cleared only after a successful send or explicit cancellation.
 - After stopping choose **Send audio**, **Transcribe**, or **Cancel**. Nothing sends on stop alone.
 - Transcription review offers **Send text**, **Send audio**, **Record again**, and **Cancel**.
+- Japanese and other unsupported scripts are rendered from bundled/local fonts into cached 4-bit images. Ordinary Latin text and cursor movement stay native; photos use authenticated, sequential image transfers.
 - Inner double-tap goes back or cancels the current voice flow. Root double-tap invokes the system exit confirmation.
 
 If microphone close fails but audio exists, the same send/transcribe/cancel choices remain available. Provider or upload errors preserve the recording for fallback to audio or another attempt.

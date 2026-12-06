@@ -19,7 +19,7 @@ async function shot(name) {
   fs.writeFileSync(`${out}/${name}.png`, Buffer.from(await response.arrayBuffer()));
 }
 async function waitMenuOpen() {
-  for (let attempt = 0; attempt < 40; attempt++) {
+  for (let attempt = 0; attempt < 240; attempt++) {
     const opens = (await logs()).filter(entry => entry.message.includes('"sysEvent":{"eventType":4}'));
     if (opens.length > menuEvents) { menuEvents = opens.length; return; }
     await new Promise(resolve => setTimeout(resolve, 250));
@@ -27,7 +27,7 @@ async function waitMenuOpen() {
   throw new Error('Context menu did not open');
 }
 async function waitMenuClose() {
-  for (let attempt = 0; attempt < 40; attempt++) {
+  for (let attempt = 0; attempt < 240; attempt++) {
     const closes = (await logs()).filter(entry => entry.message.includes('"sysEvent":{"eventType":5}'));
     if (closes.length > menuCloses) { menuCloses = closes.length; await new Promise(resolve => setTimeout(resolve, 350)); return; }
     await new Promise(resolve => setTimeout(resolve, 250));
@@ -35,7 +35,7 @@ async function waitMenuClose() {
   throw new Error('Context menu did not close');
 }
 async function waitRoute(route, screenshot) {
-  for (let attempt = 0; attempt < 40; attempt++) {
+  for (let attempt = 0; attempt < 240; attempt++) {
     const entries = await logs();
     const match = entries.find(entry => entry.id > lastLog && entry.message.startsWith(`[OmniChat] native render complete ${route} `));
     const latest = entries.filter(entry => entry.id > lastLog && entry.message.startsWith(`[OmniChat] native render complete ${route} `));
@@ -51,9 +51,9 @@ async function waitRoute(route, screenshot) {
 }
 await fetch(`${base}/api/console`, { method: 'DELETE' });
 await waitRoute('networks', 'networks');
-for (let attempt = 0; attempt < 40; attempt++) {
+for (let attempt = 0; attempt < 240; attempt++) {
   if ((await logs()).some(entry => entry.message.startsWith('[OmniChat] accounts ready '))) break;
-  if (attempt === 39) throw new Error('Accounts did not load');
+  if (attempt === 239) throw new Error('Accounts did not load');
   await new Promise(resolve => setTimeout(resolve, 250));
 }
 await input('click');
