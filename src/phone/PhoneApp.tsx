@@ -19,6 +19,7 @@ interface PhoneAppProps {
   accounts: BeeperAccount[];
   chats: BeeperChat[];
   apiConfig: { baseUrl: string; token: string } | null;
+  savedApiConfig?: { baseUrl: string; token: string } | null;
   speechConfig: SpeechApiConfig | null;
   startupError?: string;
   onConnect(baseUrl: string, token: string): Promise<boolean>;
@@ -128,7 +129,7 @@ export function PhoneApp(props: PhoneAppProps) {
   }, [client, route, loadAccount, loadMessages]);
 
   if (props.isLoading) return <StatusView title="Opening OmniChat" message="Restoring your connection and workspaces…" />;
-  if (!props.isAuthenticated) return <SetupScreen initialError={props.startupError} onConnect={async (url, token) => {
+  if (!props.isAuthenticated) return <SetupScreen initialError={props.startupError} initialConfig={props.savedApiConfig} onConnect={async (url, token) => {
     const connected = await props.onConnect(url, token);
     if (!connected) throw new Error('Could not connect. Check the URL, token, and network access.');
   }} />;

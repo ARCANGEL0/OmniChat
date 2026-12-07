@@ -28,6 +28,7 @@ export function buildChatListRenderPlan(account: BeeperAccount, chats: BeeperCha
     visualChats: visible,
     beeperConfig,
     now,
+    account,
     emptyLabel: archived ? 'No archived chats' : 'No active chats',
     menu: menuFor({ name: 'chats', accountID: account.accountID, archived }),
   });

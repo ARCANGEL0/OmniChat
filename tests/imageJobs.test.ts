@@ -37,6 +37,17 @@ describe('serialized glasses image jobs', () => {
     expect(update.imageData).toEqual([1, 2, 255]);
   });
 
+  it('times out a stalled image send instead of freezing the queue', async () => {
+    vi.useFakeTimers();
+    const bridge = { updateImageRawData: vi.fn(() => new Promise<string>(() => undefined)) };
+    const pending = runImageJobs(bridge, [job('a')], () => true);
+    await vi.advanceTimersByTimeAsync(0);
+    const assertion = expect(pending).rejects.toThrow(/timed out/);
+    await vi.advanceTimersByTimeAsync(9000);
+    await assertion;
+    vi.useRealTimers();
+  });
+
   it('deduplicates signatures by container and cache key', () => {
     expect(imageJobSignature([job('a')])).toBe(imageJobSignature([job('a')]));
     expect(imageJobSignature([job('a')])).not.toBe(imageJobSignature([job('b')]));

@@ -28,8 +28,8 @@ describe('Discord chats with missing activity', () => {
     expect(visualJobs).toHaveLength(2);
     expect(first.page.textObject.find(item => item.containerName === 'chat-list')?.content).not.toContain('Person 0');
     expect(imageJobSignature(visualJobs)).toBe(imageJobSignature(second.imageJobs.filter(job => job.containerName.startsWith('chat-vis'))));
-    expect(first.imageJobs.some(job => job.containerName === 'chat-cursor')).toBe(true);
-    expect(first.page.textObject[0].content).toContain('OmniChat');
+    expect(first.page.textObject.some(item => item.containerName === 'chat-cursor' && item.content?.includes('▶'))).toBe(true);
+    expect(first.page.textObject[0].content).toContain('Discord');
     expect(first.page.textObject.some(item => item.content === '12:34')).toBe(true);
     expect((first.page.imageObject ?? []).length).toBeLessThanOrEqual(4);
   });

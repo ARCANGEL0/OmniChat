@@ -5,6 +5,8 @@ import type { ImagePart } from './chrome';
 
 const visualLabel = (chat: BeeperChat): string => `${chat.title || 'Chat'}${chat.unreadCount ? ` [${chat.unreadCount}]` : ''}`;
 
+const visualCache = new Map<string, Promise<Uint8Array>>();
+
 interface VisualSliceOptions {
   id: number;
   name: string;
@@ -80,12 +82,19 @@ export function chatVisualPart(options: VisualSliceOptions): ImagePart {
     xPosition: options.x, yPosition: options.y, width: options.width, height: options.height,
     zOrderIndex: options.id,
   });
+  const cacheKey = `${options.chats.map(chat => `${chat.id}:${chat.imgURL ?? ''}:${visualLabel(chat)}`).join('|')}:${options.width}x${options.height}`;
   return {
     container,
     job: {
-      containerID: options.id, containerName: options.name,
-      cacheKey: `${options.chats.map(chat => `${chat.id}:${chat.imgURL ?? ''}:${visualLabel(chat)}`).join('|')}:${options.width}x${options.height}`,
-      load: () => renderSlice(options),
+      containerID: options.id, containerName: options.name, cacheKey,
+      load: () => {
+        const cached = visualCache.get(cacheKey);
+        if (cached) return cached;
+        const rendered = renderSlice(options);
+        visualCache.set(cacheKey, rendered);
+        void rendered.catch(() => visualCache.delete(cacheKey));
+        return rendered;
+      },
     },
   };
 }

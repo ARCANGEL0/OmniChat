@@ -13,6 +13,8 @@ await input('click');await until('native render complete chats');await input('cl
 await input('click');await until('voice state recording');await until('voice pcm received');await shot('voice-recording');
 await untilRecordedOrError();await shot('voice-actions');
 await input('down');await input('click');await until('voice state review');await shot('voice-review');
+await input('down');await until('native render complete conversation upgraded');
+await input('up');await until('native render complete conversation upgraded');
 for(let action=0;action<4;action++){await input('down');await wait(150);}
 await shot('voice-review-actions');await input('click');await until('voice state idle');
 await input('click');await until('voice state recording');await until('voice pcm received');await untilRecordedOrError();

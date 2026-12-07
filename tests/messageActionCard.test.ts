@@ -42,7 +42,7 @@ describe('message action cards and borderless headers', () => {
     const list = buildChatListRenderPlan(account, [chat], false, 0, null, '12:34');
     expect(conversation.page.textObject.find(item => item.containerName === 'topbar')?.borderWidth).toBe(0);
     expect(list.page.textObject.find(item => item.containerName === 'chat-head')?.borderWidth).toBe(0);
-    expect(list.page.textObject.some(item => item.content === 'OmniChat')).toBe(true);
-    expect(list.imageJobs.some(job => job.cacheKey === 'omnichat-icon')).toBe(true);
+    expect(list.page.textObject.some(item => item.content === 'WhatsApp')).toBe(true);
+    expect(list.imageJobs.some(job => job.containerName === 'omni-icon')).toBe(true);
   });
 });

@@ -13,7 +13,7 @@
 
 - **Change app** returns to the account list.
 - The network menu is a horizontal carousel using official Simple Icons brand paths: the selected network has a large logo and name, with smaller neighboring logos. Swipe to move the selection and tap to open it. The header shows the OmniChat mark and live HH:MM time.
-- Chat lists use the same OmniChat/live-clock header and a dedicated visible cursor image; profile/Unicode panels do not change when only the cursor moves.
+- Chat lists show the selected app's logo and title with live HH:MM time. The cursor is a fixed text overlay, so selection changes are text-only upgrades and never resend profile/Unicode panels. Image loads and transfers time out after 8 seconds without blocking navigation.
 - The active conversation refreshes every 3 seconds and the chat list every 15 seconds when visible, keeping phone and glasses synchronized without overlapping requests or relying on Beeper's unsupported query-token WebSocket handshake.
 - Reactions appear as emoji badges on the original message rather than separate reaction-update bubbles. Select a reacted message to see its badge; focused messages include the same reactions.
 - Chat-list menu contains **Change app** and **Show archived** or **Show active**.

@@ -11,10 +11,12 @@ const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
 test('repository is generic and does not hardcode a personal Beeper server', () => {
   assert.equal(manifest.name, 'OmniChat');
   assert.equal(manifest.package_id, 'com.arcxlo.omnichat');
-  assert.match(setup, /useState\(''\)/);
+  assert.match(setup, /initialConfig\?\.baseUrl \?\? ''/);
+  assert.match(setup, /initialConfig\?\.token \?\? ''/);
+  assert.doesNotMatch(setup, /useState\(['"]https?:\/\//);
   assert.doesNotMatch(client, /DEFAULT_BASE_URL/);
   assert.doesNotMatch(readme, /100\.\d+\.\d+\.\d+/);
-  assert.match(readme, /Setup starts blank/);
+  assert.match(readme, /restored after a failed connection/);
 });
 
 test('development log forwarding is gated and no automatic discovery is imported', () => {

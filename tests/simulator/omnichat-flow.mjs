@@ -49,6 +49,14 @@ async function waitRoute(route, screenshot) {
   }
   throw new Error(`No ${route} render observed`);
 }
+async function waitUpgrade(route, kind) {
+  for (let attempt = 0; attempt < 240; attempt++) {
+    const match = (await logs()).find(entry => entry.id > lastLog && entry.message === `[OmniChat] native render complete ${route} ${kind}`);
+    if (match) { lastLog = match.id; return; }
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error(`No ${route} ${kind} render observed`);
+}
 await fetch(`${base}/api/console`, { method: 'DELETE' });
 await waitRoute('networks', 'networks');
 for (let attempt = 0; attempt < 240; attempt++) {
@@ -58,6 +66,10 @@ for (let attempt = 0; attempt < 240; attempt++) {
 }
 await input('click');
 await waitRoute('chats', 'chats');
+await input('down');
+await waitUpgrade('chats', 'upgraded');
+await input('up');
+await waitUpgrade('chats', 'upgraded');
 await input('click');
 await waitRoute('conversation', 'conversation');
 await input('context_menu');

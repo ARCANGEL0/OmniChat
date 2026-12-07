@@ -29,10 +29,10 @@ describe('cursor text lists (text containers, no native list containers)', () =>
   it('shows every chat by windowing around the cursor instead of capping at 20', () => {
     const plan = buildChatListRenderPlan(account, Array.from({ length: 40 }, (_, i) => chat(i)), false, 33);
     assertPageContract(plan.page);
-    expect(body(plan.page)).toContain('▶');
+    expect(plan.page.textObject.find(item => item.containerName === 'chat-cursor')?.content).toContain('▶');
     expect(plan.imageJobs.map(job => job.cacheKey).join('|')).toContain('Channel 33');
     expect(plan.imageJobs.map(job => job.cacheKey).join('|')).not.toContain('Channel 0\n');
-    expect(plan.page.textObject[0].content).toBe('OmniChat');
+    expect(plan.page.textObject[0].content).toBe('Discord');
   });
 
   it('renders the voice dialog choices as a cursor list', () => {
