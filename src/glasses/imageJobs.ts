@@ -20,7 +20,12 @@ export async function runImageJobs(bridge: ImageBridge, jobs: ImageJob[], isCurr
     if (!isCurrent()) return;
     const imageData = await job.load();
     if (!isCurrent()) return;
-    const result = await bridge.updateImageRawData(new ImageRawDataUpdate({ containerID: job.containerID, containerName: job.containerName, imageData }));
+    const normalized = imageData instanceof Uint8Array
+      ? Array.from(imageData)
+      : imageData instanceof ArrayBuffer
+        ? Array.from(new Uint8Array(imageData))
+        : imageData;
+    const result = await bridge.updateImageRawData(new ImageRawDataUpdate({ containerID: job.containerID, containerName: job.containerName, imageData: normalized }));
     if (result !== 'success') throw new Error(`Glasses image update failed: ${result}`);
   }
 }

@@ -151,7 +151,7 @@ export function buildConversationRenderPlan(chat: BeeperChat, messages: BeeperMe
     textObject: [
       new TextContainerProperty({
         containerID: 1, containerName: 'topbar', xPosition: 1, yPosition: 2, width: 574, height: 38, paddingLength: 2,
-        borderWidth: 2, borderColor: 12, borderRadius: 0, content: glassContent(header),
+        borderWidth: 0, borderColor: 0, borderRadius: 0, content: glassContent(header),
         isEventCapture: 0, zOrderIndex: 1,
       }),
       ...slots.flatMap((slot, index) => [

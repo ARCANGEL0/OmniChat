@@ -29,6 +29,14 @@ describe('serialized glasses image jobs', () => {
     expect(bridge.updateImageRawData).not.toHaveBeenCalled();
   });
 
+  it('normalizes typed image bytes to the number arrays the glasses take', async () => {
+    const bridge = { updateImageRawData: vi.fn().mockResolvedValue('success') };
+    await runImageJobs(bridge, [job('a', async () => new Uint8Array([1, 2, 255]))], () => true);
+    const update = bridge.updateImageRawData.mock.calls[0][0];
+    expect(Array.isArray(update.imageData)).toBe(true);
+    expect(update.imageData).toEqual([1, 2, 255]);
+  });
+
   it('deduplicates signatures by container and cache key', () => {
     expect(imageJobSignature([job('a')])).toBe(imageJobSignature([job('a')]));
     expect(imageJobSignature([job('a')])).not.toBe(imageJobSignature([job('b')]));

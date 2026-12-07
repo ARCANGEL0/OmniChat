@@ -1,6 +1,6 @@
 import { OsEventTypeList } from '@evenrealities/even_hub_sdk';
 import type { Route } from '../state/navigation';
-import { MENU_ARCHIVE, MENU_CHANGE_APP, MENU_CLOSE_FOCUS, MENU_REPLY, MENU_TOGGLE_ARCHIVE } from './menus';
+import { MENU_ARCHIVE, MENU_CHANGE_APP, MENU_CLOSE_FOCUS, MENU_REPLY, MENU_TOGGLE_ARCHIVE, MENU_VIEW_IMAGE } from './menus';
 
 export { MENU_ARCHIVE, MENU_CHANGE_APP, MENU_TOGGLE_ARCHIVE } from './menus';
 
@@ -23,6 +23,7 @@ export type NavigationIntent =
   | { type: 'toggleFocus' }
   | { type: 'closeFocus' }
   | { type: 'reply' }
+  | { type: 'viewImage' }
   | { type: 'scroll'; direction: 'up' | 'down' };
 
 const click = (eventType?: OsEventTypeList) => eventType === OsEventTypeList.CLICK_EVENT || eventType === undefined;
@@ -31,6 +32,7 @@ export function reduceGlassesEvent(input: GlassesInput, route: Route): Navigatio
   if (input.kind === 'menu') {
     if (input.itemID === MENU_CHANGE_APP) return { type: 'changeApp' };
     if (input.itemID === MENU_TOGGLE_ARCHIVE && route.name === 'chats') return { type: 'showArchived', archived: !route.archived };
+    if (input.itemID === MENU_VIEW_IMAGE && route.name === 'conversation') return { type: 'viewImage' };
     if (input.itemID === MENU_REPLY && route.name === 'conversation') return { type: 'reply' };
     if (input.itemID === MENU_CLOSE_FOCUS && route.name === 'conversation') return { type: 'closeFocus' };
     if (input.itemID === MENU_ARCHIVE && route.name === 'conversation') return { type: 'archive', archived: !input.archived };

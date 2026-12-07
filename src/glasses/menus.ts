@@ -7,6 +7,7 @@ export const MENU_TOGGLE_ARCHIVE = 101;
 export const MENU_ARCHIVE = 102;
 export const MENU_REPLY = 103;
 export const MENU_CLOSE_FOCUS = 104;
+export const MENU_VIEW_IMAGE = 105;
 export const MENU_SEND_AUDIO = 200;
 export const MENU_TRANSCRIBE = 201;
 export const MENU_CANCEL = 202;

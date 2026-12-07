@@ -87,7 +87,7 @@ export function buildTextListRenderPlan(options: TextListOptions): GlassesRender
         containerID: 1, containerName: `${options.name}-head`,
         ...(options.dialog
           ? { xPosition: 80, yPosition: 28, width: 416, height: 72, borderWidth: 1, borderColor: 8, borderRadius: 8, paddingLength: 8 }
-          : { xPosition: chatHeader ? 40 : 8, yPosition: 4, width: chatHeader ? 400 : 560, height: 42, borderWidth: 1, borderColor: 3, borderRadius: 0, paddingLength: 2 }),
+          : { xPosition: chatHeader ? 40 : 8, yPosition: 4, width: chatHeader ? 400 : 560, height: 42, borderWidth: 0, borderColor: 0, borderRadius: 0, paddingLength: 2 }),
         content: chatHeader ? 'OmniChat' : headerPart ? glassContent(position || ' ') : glassContent(`${options.title}${position}\n${options.subtitle}`), textColor: 4, zOrderIndex: 1,
       }),
       ...(chatHeader ? [new TextContainerProperty({

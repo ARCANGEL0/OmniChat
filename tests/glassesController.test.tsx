@@ -78,7 +78,7 @@ describe('glasses native bridge readiness', () => {
     resolveBridge(bridge);
     await new Promise(resolve => setTimeout(resolve, 100));
     eventHandler({ sysEvent: { eventType: 9, eventSource: 2 } });
-    await waitFor(() => expect(lastPage.textObject.some(item => item.containerName === 'focus-body' && item.content === 'Focused body')).toBe(true));
+    await waitFor(() => expect(lastPage.textObject.some(item => item.containerName === 'message-card' && item.content?.includes('Reply'))).toBe(true));
     eventHandler({ menuItemClickEvent: { itemID: 103 } });
     await waitFor(() => expect(appStore.replyTargetFor('discord-main', 'chat-1')?.messageID).toBe('message-1'));
     eventHandler({ sysEvent: { eventType: 10, eventSource: 2 } });
