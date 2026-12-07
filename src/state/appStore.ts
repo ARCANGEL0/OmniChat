@@ -124,7 +124,10 @@ export class AppStore {
   }
 
   setMessages(accountID: string, chatID: string, messages: BeeperMessage[]): void {
-    this.state = { ...this.state, messages: { ...this.state.messages, [messageKey(accountID, chatID)]: messages.filter(message => message.type !== 'REACTION' && !message.isDeleted && !message.isHidden) } };
+    const chronological = messages
+      .filter(message => message.type !== 'REACTION' && !message.isDeleted && !message.isHidden)
+      .sort((a, b) => String(a.timestamp ?? '').localeCompare(String(b.timestamp ?? '')) || String(a.sortKey ?? '').localeCompare(String(b.sortKey ?? '')));
+    this.state = { ...this.state, messages: { ...this.state.messages, [messageKey(accountID, chatID)]: chronological } };
     this.emit();
   }
 

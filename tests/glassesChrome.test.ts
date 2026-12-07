@@ -26,7 +26,9 @@ describe('G2 Unicode chrome and structured lists', () => {
     const plan = buildConversationRenderPlan(chat, [message], { now: '12:34', recording: true, voiceLevels: [0, 3, 7] });
     assertPageContract(plan.page);
     expect(plan.page.textObject.find(item => item.containerName === 'topbar')?.content).toContain('12:34');
-    expect(plan.page.textObject.find(item => item.containerName === 'input')?.content).not.toMatch(/\d+\/\d+/);
+    expect(plan.page.textObject.find(item => item.containerName === 'input')?.width).toBe(572);
+    const footer = plan.page.imageObject?.find(item => item.containerName === 'voice-ftr');
+    expect((footer?.xPosition ?? 0) + (footer?.width ?? 0)).toBeLessThanOrEqual(574);
     expect((plan.page.imageObject ?? []).length).toBeLessThanOrEqual(4);
     const changed = buildConversationRenderPlan(chat, [message], { now: '12:34', recording: true, voiceLevels: [0, 7, 3] });
     expect(imageJobSignature(plan.imageJobs)).not.toBe(imageJobSignature(changed.imageJobs));

@@ -12,7 +12,8 @@
 ## Glasses
 
 - **Change app** returns to the account list.
-- The network menu is a horizontal carousel: the selected network has a large logo and name, with smaller neighboring logos. Swipe to move the selection and tap to open it. The header shows the OmniChat mark and live HH:MM time.
+- The network menu is a horizontal carousel using official Simple Icons brand paths: the selected network has a large logo and name, with smaller neighboring logos. Swipe to move the selection and tap to open it. The header shows the OmniChat mark and live HH:MM time.
+- Chat lists use the same OmniChat/live-clock header and a dedicated visible cursor image; profile/Unicode panels do not change when only the cursor moves.
 - The active conversation refreshes every 3 seconds and the chat list every 15 seconds when visible, keeping phone and glasses synchronized without overlapping requests or relying on Beeper's unsupported query-token WebSocket handshake.
 - Reactions appear as emoji badges on the original message rather than separate reaction-update bubbles. Select a reacted message to see its badge; focused messages include the same reactions.
 - Chat-list menu contains **Change app** and **Show archived** or **Show active**.
@@ -23,7 +24,7 @@
 - In a focused message, swipe to move between messages or through parts of a long message. The menu contains **Reply**, **Close**, and **Change app**.
 - **Reply** quotes the exact focused message for phone text, transcribed text, or an audio reply. A quote is cleared only after a successful send or explicit cancellation.
 - After stopping choose **Send audio**, **Transcribe**, or **Cancel**. Nothing sends on stop alone.
-- Transcription review visibly offers **Send as text**, **Send as voice note**, **Listen again**, and **Cancel**. Hold to move the action cursor, tap to confirm, and swipe to navigate a long transcript. Native menu shortcuts remain available.
+- Transcription review visibly offers **Send as text**, **Send as voice note**, **Listen again**, and **Cancel**. Swipe to move the action cursor, tap to confirm, and long-press to move through a long transcript. Native menu shortcuts remain available.
 - Chat lists use two cached visual panels for profile photos (or initials) and original Unicode titles. Real Beeper `mxc://`, `localmxc://`, file, and HTTP assets are fetched through the configured server's authenticated asset route.
 - Japanese and other unsupported scripts are rendered from bundled/local fonts into cached 4-bit images. Ordinary Latin text and cursor movement stay native; photos use authenticated, sequential image transfers.
 - Inner double-tap goes back or cancels the current voice flow. Root double-tap invokes the system exit confirmation.

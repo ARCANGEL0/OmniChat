@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-const base = 'http://127.0.0.1:9898';
+const base = process.env.OMNICHAT_SIM_URL || 'http://127.0.0.1:9898';
 const out = 'docs/screenshots/glasses';
 fs.mkdirSync(out, { recursive: true });
 let lastLog = 0;

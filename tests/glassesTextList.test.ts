@@ -32,7 +32,7 @@ describe('cursor text lists (text containers, no native list containers)', () =>
     expect(body(plan.page)).toContain('▶');
     expect(plan.imageJobs.map(job => job.cacheKey).join('|')).toContain('Channel 33');
     expect(plan.imageJobs.map(job => job.cacheKey).join('|')).not.toContain('Channel 0\n');
-    expect(plan.page.textObject[0].content).toContain('34/40');
+    expect(plan.page.textObject[0].content).toBe('OmniChat');
   });
 
   it('renders the voice dialog choices as a cursor list', () => {

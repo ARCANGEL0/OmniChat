@@ -109,7 +109,7 @@ export function buildFocusedMessagePage(chat: BeeperChat, message: BeeperMessage
       new TextContainerProperty({ containerID: 1, containerName: 'topbar', xPosition: 1, yPosition: 2, width: 460, height: 38, paddingLength: 2, borderWidth: 2, borderColor: 12, borderRadius: 0, content: headerPart ? ' ' : glassContent(pxTruncate(chat.title || 'Conversation', 420)), isEventCapture: 0, zOrderIndex: 1 }),
       new TextContainerProperty({ containerID: 9, containerName: 'clock', xPosition: 465, yPosition: 2, width: 109, height: 38, paddingLength: 2, borderWidth: 2, borderColor: 12, borderRadius: 0, content: options.now ?? ' ', isEventCapture: 0, zOrderIndex: 9 }),
       new TextContainerProperty({ containerID: 2, containerName: 'focus-body', xPosition: 8, yPosition: 48, width: 560, height: 196, paddingLength: 6, borderWidth: 1, borderColor: 3, borderRadius: 6, content: attachment || unicode ? ' ' : glassContent(content), textColor: 2, isEventCapture: 0, zOrderIndex: 2 }),
-      new TextContainerProperty({ containerID: 11, containerName: 'input', xPosition: 2, yPosition: 250, width: 440, height: 36, paddingLength: 2, borderWidth: 1, borderColor: 8, borderRadius: 0, content: glassContent(options.composer || 'Hold to close'), textColor: 3, isEventCapture: 1, zOrderIndex: 11 }),
+      new TextContainerProperty({ containerID: 11, containerName: 'input', xPosition: 2, yPosition: 250, width: 572, height: 36, paddingLength: 2, borderWidth: 1, borderColor: 8, borderRadius: 0, content: glassContent(options.composer || 'Hold to close'), textColor: 3, isEventCapture: 1, zOrderIndex: 11 }),
     ],
     listObject: [],
     ...(images.length ? { imageObject: images } : {}),

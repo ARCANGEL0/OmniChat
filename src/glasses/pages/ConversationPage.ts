@@ -158,7 +158,7 @@ export function buildConversationRenderPlan(chat: BeeperChat, messages: BeeperMe
         mk(2 + index * 2, `bub${index}`, slot.bx, BUB_W, slot.y, slot.h, slot.bubble, slot.show ? 1 : 0, slot.selected ? 4 : 2, false, slot.selected),
         mk(3 + index * 2, `time${index}`, slot.tx, TIME_W, slot.timeY, slot.th, slot.time, 0, 1),
       ]),
-      mk(11, 'input', 2, 440, 250, 36, glassContent(`${options.composer || 'Tap to listen'}${progress}`), 1, 3, true),
+      mk(11, 'input', 2, 572, 250, 36, glassContent(pxTruncate(`${options.composer || 'Tap to listen'}${progress}`, 340)), 1, 3, true),
     ],
     listObject: [],
     imageObject: parts.map(part => part.container),

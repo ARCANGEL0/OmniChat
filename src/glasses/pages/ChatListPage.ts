@@ -18,7 +18,7 @@ export function chatLabel(chat: BeeperChat): string {
 export const chatOriginalLabel = (chat: BeeperChat): string =>
   `${chat.title || 'Chat'}${chat.unreadCount ? ` [${chat.unreadCount}]` : ''}`;
 
-export function buildChatListRenderPlan(account: BeeperAccount, chats: BeeperChat[], archived: boolean, cursor = 0, beeperConfig?: { baseUrl: string; token: string } | null): GlassesRenderPlan {
+export function buildChatListRenderPlan(account: BeeperAccount, chats: BeeperChat[], archived: boolean, cursor = 0, beeperConfig?: { baseUrl: string; token: string } | null, now?: string): GlassesRenderPlan {
   const accountLabel = account.network || account.bridge?.type || 'Connected account';
   const visible = visibleChats(account, chats, archived);
   return buildTextListRenderPlan({
@@ -27,6 +27,7 @@ export function buildChatListRenderPlan(account: BeeperAccount, chats: BeeperCha
     labels: visible.map(chatOriginalLabel), cursor,
     visualChats: visible,
     beeperConfig,
+    now,
     emptyLabel: archived ? 'No archived chats' : 'No active chats',
     menu: menuFor({ name: 'chats', accountID: account.accountID, archived }),
   });

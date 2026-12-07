@@ -85,6 +85,20 @@ describe('glasses native bridge readiness', () => {
     expect(bridge.audioControl).not.toHaveBeenCalled();
   });
 
+  it('shows the real latest message and follows a newer arrival', async () => {
+    const makeMessage = (id: string, timestamp: string) => ({
+      id, chatID: 'chat-1', accountID: 'discord-main', senderID: 'maya', senderName: 'Maya',
+      timestamp, sortKey: timestamp, type: 'TEXT' as const, text: id, isSender: false,
+    });
+    appStore.restore({ name: 'conversation', accountID: 'discord-main', chatID: 'chat-1' });
+    appStore.setMessages('discord-main', 'chat-1', [makeMessage('newer-B', '2026-01-02T00:00:00Z'), makeMessage('older-A', '2026-01-01T00:00:00Z')]);
+    render(<GlassesUI beeperConfig={null} />);
+    resolveBridge(bridge);
+    await waitFor(() => expect(lastPage.textObject.some((item: any) => item.content === 'newer-B')).toBe(true));
+    appStore.setMessages('discord-main', 'chat-1', [makeMessage('newest-C', '2026-01-03T00:00:00Z'), ...appStore.messagesFor('discord-main', 'chat-1')]);
+    await waitFor(() => expect(lastPage.textObject.some((item: any) => item.content === 'newest-C' && item.borderColor === 12)).toBe(true));
+  });
+
   it('rebuilds when navigation changes after the bridge is ready', async () => {
     render(<GlassesUI beeperConfig={null} />);
     resolveBridge(bridge);

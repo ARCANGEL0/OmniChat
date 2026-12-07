@@ -1,4 +1,5 @@
 import { ImageContainerProperty } from '@evenrealities/even_hub_sdk';
+import { siDiscord, siSignal, siTelegram, siWhatsapp } from 'simple-icons';
 import type { BeeperAccount } from '../services/beeperClient';
 import type { ImagePart } from './chrome';
 import omniIconUrl from '../assets/omnichat-icon.png';
@@ -13,6 +14,10 @@ export function networkDisplayName(account: BeeperAccount): string {
   if (raw.includes('imessage')) return 'iMessage';
   if (raw.includes('slack')) return 'Slack';
   return raw.replace(/^(local|cloud)[-_]/, '').replace(/^./, char => char.toUpperCase());
+}
+
+export function officialIconPath(network: string): string | undefined {
+  return ({ Telegram: siTelegram.path, Discord: siDiscord.path, WhatsApp: siWhatsapp.path, Signal: siSignal.path } as Record<string, string>)[network];
 }
 
 function pngBytes(canvas: HTMLCanvasElement): Uint8Array {
@@ -34,45 +39,32 @@ async function renderNetworkIcon(account: BeeperAccount, size: number): Promise<
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, size, size);
-  ctx.save();
-  ctx.scale(size / 96, size / 96);
-  ctx.strokeStyle = ctx.fillStyle = '#fff';
-  ctx.lineWidth = 7;
-  if (name === 'Telegram') {
-    ctx.beginPath();
-    ctx.moveTo(8, 45); ctx.lineTo(88, 12); ctx.lineTo(64, 84); ctx.lineTo(45, 58); ctx.lineTo(32, 73); ctx.lineTo(34, 52); ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(34, 52); ctx.lineTo(76, 24); ctx.stroke();
-  } else if (name === 'Discord') {
-    ctx.beginPath(); ctx.roundRect(14, 24, 68, 52, 20); ctx.fill();
-    ctx.fillStyle = '#000';
-    ctx.beginPath(); ctx.arc(36, 50, 6, 0, Math.PI * 2); ctx.arc(62, 50, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(49, 52, 22, 0.2, Math.PI - 0.2); ctx.stroke();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(20, 30); ctx.lineTo(8, 14); ctx.moveTo(76, 30); ctx.lineTo(88, 14); ctx.stroke();
-  } else if (name === 'WhatsApp') {
-    ctx.beginPath(); ctx.arc(48, 46, 35, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(24, 73); ctx.lineTo(18, 88); ctx.lineTo(36, 79); ctx.stroke();
-    ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(48, 48, 19, -0.9, 1.8); ctx.stroke();
-    ctx.beginPath(); ctx.arc(32, 42, 5, 0, Math.PI * 2); ctx.arc(62, 58, 5, 0, Math.PI * 2); ctx.fill();
-  } else if (name === 'Signal') {
-    ctx.beginPath(); ctx.arc(48, 48, 36, 0, Math.PI * 2); ctx.stroke();
-    ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(26, 49); ctx.lineTo(42, 65); ctx.lineTo(72, 31); ctx.stroke();
+  if (name === 'Beeper') return renderAppIcon(size);
+  const officialPath = officialIconPath(name);
+  if (officialPath) {
+    ctx.save();
+    ctx.scale(size / 24, size / 24);
+    ctx.fillStyle = '#fff';
+    ctx.fill(new Path2D(officialPath));
+    ctx.restore();
   } else {
-    ctx.font = 'bold 58px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(name === 'Beeper' ? 'B' : name.charAt(0), 48, 50);
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${Math.round(size * 0.6)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(name.charAt(0), size / 2, size / 2);
   }
-  ctx.restore();
   return pngBytes(canvas);
 }
 
-async function renderAppIcon(): Promise<Uint8Array> {
+async function renderAppIcon(size = 24): Promise<Uint8Array> {
   const response = await fetch(omniIconUrl);
   if (!response.ok) throw new Error('App icon failed to load');
   const bitmap = await createImageBitmap(await response.blob());
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 24;
+  canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d')!;
-  ctx.drawImage(bitmap, 0, 0, 24, 24);
+  ctx.drawImage(bitmap, 0, 0, size, size);
   bitmap.close();
   return pngBytes(canvas);
 }

@@ -6,6 +6,7 @@ import { unicodeImagePart, type ImagePart } from './chrome';
 import { pageCount, type GlassesRenderPlan, type PageContract } from './pageContract';
 import { chatVisualPart } from './chatVisuals';
 import type { BeeperChat } from '../services/beeperClient';
+import { appIconPart } from './networkVisuals';
 
 /** Rows that fit the 240px list body at the firmware's ~27px line height. */
 export const VISIBLE_ROWS = 7;
@@ -23,6 +24,7 @@ export interface TextListOptions {
   dialog?: boolean;
   visualChats?: BeeperChat[];
   beeperConfig?: { baseUrl: string; token: string } | null;
+  now?: string;
 }
 
 export const clampCursor = (cursor: number, count: number): number => Math.max(0, Math.min(cursor, Math.max(0, count - 1)));
@@ -55,6 +57,11 @@ export function buildTextListRenderPlan(options: TextListOptions): GlassesRender
         x: 0, y: 48 + index * 120, width: 288, height: 120, config: options.beeperConfig,
       }));
     });
+    const cursorPart = unicodeImagePart({
+      id: 24, name: 'chat-cursor', text: '▶',
+      x: 2, y: 48 + (cursor - start) * 30, width: 20, height: 30, fontSize: 22, lineHeight: 26,
+    });
+    if (cursorPart) parts.push(cursorPart);
   } else if (hasUnicode) {
     [visible.slice(0, 4), visible.slice(4)].forEach((slice, index) => {
       if (!slice.length) return;
@@ -66,11 +73,13 @@ export function buildTextListRenderPlan(options: TextListOptions): GlassesRender
     });
   }
   const headerText = `${options.title}\n${options.subtitle}`;
-  const headerPart = !options.dialog ? unicodeImagePart({
+  const chatHeader = options.name === 'chat' && !options.dialog;
+  const headerPart = !chatHeader && !options.dialog ? unicodeImagePart({
     id: 22, name: `${options.name}-headimg`, text: headerText,
     x: 8, y: 4, width: 288, height: 42, fontSize: 18, lineHeight: 20,
   }) : null;
-  if (headerPart) parts.push(headerPart);
+  if (chatHeader) parts.push(appIconPart());
+  else if (headerPart) parts.push(headerPart);
 
   const page = {
     textObject: [
@@ -78,9 +87,13 @@ export function buildTextListRenderPlan(options: TextListOptions): GlassesRender
         containerID: 1, containerName: `${options.name}-head`,
         ...(options.dialog
           ? { xPosition: 80, yPosition: 28, width: 416, height: 72, borderWidth: 1, borderColor: 8, borderRadius: 8, paddingLength: 8 }
-          : { xPosition: 8, yPosition: 4, width: 560, height: 42, borderWidth: 1, borderColor: 3, borderRadius: 0, paddingLength: 2 }),
-        content: headerPart ? glassContent(position || ' ') : glassContent(`${options.title}${position}\n${options.subtitle}`), textColor: 4, zOrderIndex: 1,
+          : { xPosition: chatHeader ? 40 : 8, yPosition: 4, width: chatHeader ? 400 : 560, height: 42, borderWidth: 1, borderColor: 3, borderRadius: 0, paddingLength: 2 }),
+        content: chatHeader ? 'OmniChat' : headerPart ? glassContent(position || ' ') : glassContent(`${options.title}${position}\n${options.subtitle}`), textColor: 4, zOrderIndex: 1,
       }),
+      ...(chatHeader ? [new TextContainerProperty({
+        containerID: 3, containerName: 'clock', xPosition: 470, yPosition: 4, width: 104, height: 36,
+        content: options.now || ' ', textColor: 3, zOrderIndex: 3,
+      })] : []),
       new TextContainerProperty({
         containerID: 2, containerName: `${options.name}-list`,
         ...(options.dialog
