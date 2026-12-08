@@ -1,6 +1,26 @@
 import { MAX_LIST_LABEL, MAX_TEXT_CONTENT, utf8Length } from './glassText';
 import type { PageContract } from './pageContract';
 
+/** Clamp every container to the physical canvas before it reaches the firmware. */
+export function clampPageToCanvas(page: PageContract): PageContract {
+  const clamp = <T extends { xPosition?: number; yPosition?: number; width?: number; height?: number; containerName?: string }>(container: T): T => {
+    const x = Math.max(0, Math.min(Number.isFinite(container.xPosition) ? container.xPosition ?? 0 : 0, 576));
+    const y = Math.max(0, Math.min(Number.isFinite(container.yPosition) ? container.yPosition ?? 0 : 0, 288));
+    const width = Math.max(0, Math.min(Number.isFinite(container.width) ? container.width ?? 0 : 0, 576 - x));
+    const height = Math.max(0, Math.min(Number.isFinite(container.height) ? container.height ?? 0 : 0, 288 - y));
+    if (x !== container.xPosition || y !== container.yPosition || width !== container.width || height !== container.height) {
+      console.warn('[OmniChat] clamped container', container.containerName);
+    }
+    return Object.assign(Object.create(Object.getPrototypeOf(container)), container, { xPosition: x, yPosition: y, width, height });
+  };
+  return {
+    ...page,
+    textObject: page.textObject.map(clamp),
+    listObject: page.listObject.map(clamp),
+    ...(page.imageObject ? { imageObject: page.imageObject.map(clamp) } : {}),
+  };
+}
+
 /**
  * Validate a page against the G2 firmware contract. The simulator accepts
  * pages the real glasses reject (and a rejected rebuild leaves the glasses
@@ -20,7 +40,9 @@ export function assertPageContract(page: PageContract): void {
     // which breaks the all-or-nothing z-order rule and rejects the page.
     if (!Number.isInteger(container.zOrderIndex) || (container.zOrderIndex ?? 0) < 1) throw new Error('z-order must be a positive integer');
     if (!container.containerName || container.containerName.length > 16) throw new Error('Container name must be 1-16 characters');
-    if ((container.xPosition ?? 0) + (container.width ?? 0) > 576 || (container.yPosition ?? 0) + (container.height ?? 0) > 288) throw new Error('Container exceeds the G2 canvas');
+    if ((container.xPosition ?? 0) + (container.width ?? 0) > 576 || (container.yPosition ?? 0) + (container.height ?? 0) > 288) {
+      throw new Error(`Container ${container.containerName} exceeds the G2 canvas`);
+    }
   }
   for (const text of page.textObject) {
     const length = utf8Length(text.content ?? '');
