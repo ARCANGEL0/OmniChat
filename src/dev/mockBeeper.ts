@@ -21,6 +21,9 @@ export function mockBeeper(): Plugin {
     { id: 'm2', chatID: 'maya', accountID: 'whatsapp-personal', senderID: 'self', senderName: 'Me', timestamp: '2026-12-04T10:12:00Z', sortKey: '2', type: 'TEXT', text: 'Absolutely. See you at six.', isSender: true, reactions: [{ id: 'maya:✅', participantID: 'maya', reactionKey: '✅', emoji: true }, { id: 'alex:✅', participantID: 'alex', reactionKey: '✅', emoji: true }] },
     { id: 'm3-reaction', chatID: 'maya', accountID: 'whatsapp-personal', senderID: 'maya', senderName: 'Maya', timestamp: '2026-12-04T10:13:00Z', sortKey: '3', type: 'REACTION', linkedMessageID: 'm2', isSender: false },
   ];
+  for (let index = 1; index <= 25; index++) {
+    messages.push({ id: `old-${index}`, chatID: 'maya', accountID: 'whatsapp-personal', senderID: 'maya', senderName: 'Maya', timestamp: `2026-11-${String(index).padStart(2, '0')}T10:00:00Z`, sortKey: String(index), type: 'TEXT', text: `History message ${index}`, isSender: false });
+  }
   return {
     name: 'omnichat-mock-beeper',
     configureServer(server) {
@@ -63,7 +66,13 @@ export function mockBeeper(): Plugin {
         }
         if (messageMatch && req.method === 'GET') {
           const chatID = decodeURIComponent(messageMatch[1]);
-          res.end(JSON.stringify({ items: messages.filter(message => message.chatID === chatID), hasMore: false }));
+          const query = new URL(req.url, 'http://fixture.local').searchParams;
+          const cursor = query.get('cursor');
+          const ordered = messages.filter(message => message.chatID === chatID).sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+          const cursorIndex = cursor ? ordered.findIndex(message => message.id === cursor) : -1;
+          const start = cursorIndex >= 0 ? cursorIndex + 1 : 0;
+          const items = ordered.slice(start, start + 20);
+          res.end(JSON.stringify({ items, oldestCursor: items[items.length - 1]?.id, hasMore: start + 20 < ordered.length }));
           return;
         }
         const archiveMatch = path.match(/^\/v1\/chats\/([^/]+)\/archive$/);

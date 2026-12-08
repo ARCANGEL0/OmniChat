@@ -6,6 +6,7 @@ import { menuFor } from '../menus';
 import { pageCount, type GlassesRenderPlan, type PageContract } from '../pageContract';
 import { unicodeImagePart, voiceFooterPart } from '../chrome';
 import { reactionPart, reactionSummary } from '../reactions';
+import { attachmentPart } from '../attachments';
 
 /*
  * Conversation layout that renders reliably on real G2
@@ -145,6 +146,8 @@ export function buildConversationRenderPlan(chat: BeeperChat, messages: BeeperMe
   const selectedSlot = slots.find(slot => slot.selected && slot.message);
   const reaction = selectedSlot?.message ? reactionPart(selectedSlot.message, 25, selectedSlot.bx + 8, selectedSlot.y + selectedSlot.h - 30) : null;
   if (reaction) parts.push(reaction);
+  const attachment = selectedSlot?.message ? attachmentPart(selectedSlot.message, 26, selectedSlot.bx + BUB_W - 32, selectedSlot.y + Math.max(4, Math.round((selectedSlot.h - 24) / 2))) : null;
+  if (attachment) parts.push(attachment);
   const title = headerPart ? '' : pxTruncate(chat.title || 'Conversation', 300);
   const header = `${title.padEnd(44, ' ')}${options.now ?? ''}`;
   const page = {

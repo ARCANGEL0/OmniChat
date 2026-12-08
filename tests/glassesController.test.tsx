@@ -3,6 +3,7 @@ import { render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StartUpPageCreateResult } from '@evenrealities/even_hub_sdk';
 import { appStore } from '../src/state/appStore';
+import { BeeperClient } from '../src/services/beeperClient';
 
 vi.mock('../src/glasses/voiceFooter', () => ({ renderVoiceFooter: vi.fn().mockResolvedValue(new Uint8Array([1])) }));
 
@@ -43,7 +44,7 @@ describe('glasses native bridge readiness', () => {
     bridge.audioControl.mockClear();
     bridge.updateImageRawData.mockClear();
   });
-  afterEach(() => appStore.reset());
+  afterEach(() => { appStore.reset(); vi.restoreAllMocks(); });
 
   it('creates the initial page after a deferred bridge becomes ready', async () => {
     render(<GlassesUI beeperConfig={null} />);
@@ -97,6 +98,22 @@ describe('glasses native bridge readiness', () => {
     await waitFor(() => expect(lastPage.textObject.some((item: any) => item.content === 'newer-B')).toBe(true));
     appStore.setMessages('discord-main', 'chat-1', [makeMessage('newest-C', '2026-01-03T00:00:00Z'), ...appStore.messagesFor('discord-main', 'chat-1')]);
     await waitFor(() => expect(lastPage.textObject.some((item: any) => item.content === 'newest-C' && item.borderColor === 12)).toBe(true));
+  });
+
+  it('loads the previous cursor page when reaching the oldest loaded message', async () => {
+    const makeMessage = (id: string, timestamp: string) => ({ id, chatID: 'chat-1', accountID: 'discord-main', senderID: 's', senderName: 'Maya', timestamp, sortKey: timestamp, type: 'TEXT' as const, text: id, isSender: false });
+    const older = makeMessage('older-C', '2026-01-01T00:00:00Z');
+    const listMessages = vi.spyOn(BeeperClient.prototype, 'listMessages').mockResolvedValue({ messages: [older], hasMore: false });
+    appStore.restore({ name: 'conversation', accountID: 'discord-main', chatID: 'chat-1' });
+    appStore.setMessages('discord-main', 'chat-1', [makeMessage('newer-B', '2026-01-02T00:00:00Z'), makeMessage('older-A', '2026-01-01T12:00:00Z')], { cursor: 'page-cursor', hasMore: true });
+    render(<GlassesUI beeperConfig={{ baseUrl: 'https://beeper.example.test', token: 'token' }} />);
+    resolveBridge(bridge);
+    await new Promise(resolve => setTimeout(resolve, 100));
+    eventHandler({ textEvent: { eventType: 1 } });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    eventHandler({ textEvent: { eventType: 1 } });
+    await waitFor(() => expect(listMessages).toHaveBeenCalledWith('chat-1', { accountID: 'discord-main', cursor: 'page-cursor', direction: 'before' }));
+    await waitFor(() => expect(appStore.messagesFor('discord-main', 'chat-1').some(message => message.id === 'older-C')).toBe(true));
   });
 
   it('rebuilds when navigation changes after the bridge is ready', async () => {

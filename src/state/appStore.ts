@@ -23,12 +23,21 @@ export interface AppState {
   archive: Record<string, ArchiveStatus>;
   drafts: Record<string, string>;
   replyTargets: Record<string, ReplyTarget>;
+  history: Record<string, { cursor?: string; hasMore: boolean }>;
 }
 
-const initialState = (): AppState => ({ route: { name: 'networks' }, chats: {}, messages: {}, requests: {}, archive: {}, drafts: {}, replyTargets: {} });
+const initialState = (): AppState => ({ route: { name: 'networks' }, chats: {}, messages: {}, requests: {}, archive: {}, drafts: {}, replyTargets: {}, history: {} });
 const chatKey = (accountID: string, archived: boolean) => JSON.stringify([accountID, archived]);
 const messageKey = (accountID: string, chatID: string) => JSON.stringify([accountID, chatID]);
 const recentFirst = (a: BeeperChat, b: BeeperChat) => String(b.lastActivity ?? '').localeCompare(String(a.lastActivity ?? ''));
+
+function mergeChronological(...groups: BeeperMessage[][]): BeeperMessage[] {
+  const byID = new Map<string, BeeperMessage>();
+  for (const message of groups.flat()) {
+    if (message.type !== 'REACTION' && !message.isDeleted && !message.isHidden) byID.set(message.id, message);
+  }
+  return [...byID.values()].sort((a, b) => String(a.timestamp ?? '').localeCompare(String(b.timestamp ?? '')) || String(a.sortKey ?? '').localeCompare(String(b.sortKey ?? '')));
+}
 
 export class AppStore {
   private state: AppState = initialState();
@@ -123,12 +132,30 @@ export class AppStore {
     this.emit();
   }
 
-  setMessages(accountID: string, chatID: string, messages: BeeperMessage[]): void {
-    const chronological = messages
-      .filter(message => message.type !== 'REACTION' && !message.isDeleted && !message.isHidden)
-      .sort((a, b) => String(a.timestamp ?? '').localeCompare(String(b.timestamp ?? '')) || String(a.sortKey ?? '').localeCompare(String(b.sortKey ?? '')));
-    this.state = { ...this.state, messages: { ...this.state.messages, [messageKey(accountID, chatID)]: chronological } };
+  setMessages(accountID: string, chatID: string, messages: BeeperMessage[], page: { cursor?: string; hasMore?: boolean } = {}): void {
+    const key = messageKey(accountID, chatID);
+    const chronological = mergeChronological(this.messagesFor(accountID, chatID), messages);
+    const history = this.state.history[key] ?? { cursor: page.cursor, hasMore: page.hasMore ?? true };
+    this.state = {
+      ...this.state,
+      messages: { ...this.state.messages, [key]: chronological },
+      history: { ...this.state.history, [key]: history },
+    };
     this.emit();
+  }
+
+  prependMessages(accountID: string, chatID: string, messages: BeeperMessage[], page: { cursor?: string; hasMore?: boolean }): void {
+    const key = messageKey(accountID, chatID);
+    this.state = {
+      ...this.state,
+      messages: { ...this.state.messages, [key]: mergeChronological(this.messagesFor(accountID, chatID), messages) },
+      history: { ...this.state.history, [key]: { cursor: page.cursor, hasMore: page.hasMore ?? false } },
+    };
+    this.emit();
+  }
+
+  historyFor(accountID: string, chatID: string): { cursor?: string; hasMore: boolean } {
+    return this.state.history[messageKey(accountID, chatID)] ?? { hasMore: true };
   }
 
   messagesFor(accountID: string, chatID: string): BeeperMessage[] {

@@ -108,7 +108,7 @@ export function PhoneApp(props: PhoneAppProps) {
     const generation = appStore.beginRequest(scope);
     try {
       const result = await client.listMessages(chatID, { accountID });
-      if (appStore.isLatestRequest(scope, generation)) appStore.setMessages(accountID, chatID, result.messages);
+      if (appStore.isLatestRequest(scope, generation)) appStore.setMessages(accountID, chatID, result.messages, { cursor: result.cursor, hasMore: result.hasMore });
     } catch {
       if (appStore.isLatestRequest(scope, generation)) setLoadError('Could not load this conversation. Try reopening it.');
     }

@@ -16,6 +16,8 @@
 - Chat lists show the selected app's logo and title with live HH:MM time. The cursor is a fixed text overlay, so selection changes are text-only upgrades and never resend profile/Unicode panels. Image loads and transfers time out after 8 seconds without blocking navigation.
 - The active conversation refreshes every 3 seconds and the chat list every 15 seconds when visible, keeping phone and glasses synchronized without overlapping requests or relying on Beeper's unsupported query-token WebSocket handshake.
 - Reactions appear as emoji badges on the original message rather than separate reaction-update bubbles. Select a reacted message to see its badge; focused messages include the same reactions.
+- Messages with attachments show a paperclip inside the selected bubble without holding. Image action cards offer View image, Reply, and Cancel.
+- Swipe up past the oldest loaded message to fetch the previous cursor page. A loading indicator appears while older history is prepended, and the current selection is preserved. There is no fixed history cap.
 - Chat-list menu contains **Change app** and **Show archived** or **Show active**.
 - Conversation menu contains **Change app** and **Archive** or **Unarchive**.
 - Conversation tap starts recording; another tap stops. Messages stay visible while the footer microphone is highlighted and live level bars animate.
