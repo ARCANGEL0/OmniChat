@@ -1,4 +1,5 @@
 import { pcmBytesToWav } from '../audio/wav';
+import { trimSilence } from './silence';
 import { SpeechError } from './errors';
 import { modelFor, providerPreset, type SpeechSettings } from './providers';
 import { speechCall, speechForm, transcribeOpenAICompatible } from './openAICompatible';
@@ -99,16 +100,21 @@ export async function transcribe(wav: Blob, settings: SpeechSettings): Promise<s
     case 'speechmatics': text = await speechmatics(wav, settings); break;
     default: text = await transcribeOpenAICompatible(wav, settings);
   }
-  return text.replace(/\s+/g, ' ').trim();
+  const cleaned = text.replace(/\s+/g, ' ').trim();
+  if (!cleaned) throw new SpeechError('No speech detected');
+  return cleaned;
 }
 
 export async function transcribePCM(pcm: Uint8Array, settings: SpeechSettings): Promise<string> {
-  return transcribe(pcmBytesToWav(pcm), settings);
+  const trimmed = trimSilence(pcm);
+  if (!trimmed.length) throw new SpeechError('No speech detected');
+  return transcribe(pcmBytesToWav(trimmed), settings);
 }
 
 export async function testProvider(settings: SpeechSettings): Promise<number> {
   const started = Date.now();
-  await transcribePCM(new Uint8Array(3200), settings);
+  const tone = new Int16Array(1600).fill(1000);
+  await transcribePCM(new Uint8Array(tone.buffer), settings);
   return Date.now() - started;
 }
 
