@@ -13,6 +13,7 @@ export const MENU_TRANSCRIBE = 201;
 export const MENU_CANCEL = 202;
 export const MENU_SEND_TEXT = 203;
 export const MENU_RECORD_AGAIN = 204;
+export const MENU_REWRITE = 205;
 
 const item = (itemName: string, itemID: number) => new MenuItemProperty({ itemName, itemID });
 

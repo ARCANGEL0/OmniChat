@@ -12,7 +12,6 @@ async function until(text, timeout = 60000) {
   }
   throw new Error(`missing ${text}`);
 }
-await fetch(`${base}/api/console`, { method: 'DELETE' });
 await until('accounts ready');
 await until('native render complete networks');
 await input('click');

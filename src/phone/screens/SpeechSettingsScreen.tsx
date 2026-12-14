@@ -1,14 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import type { SpeechApiConfig } from '../../services';
+import { RewriteSettingsSection } from '../components/RewriteSettingsSection';
+import type { RewriteApiConfig } from '../../services';
+import type { AISettings } from '../../services/ai';
 import { SPEECH_PROVIDERS, testProvider, type SpeechProviderId, type SpeechSettings } from '../../services/speech';
 
 interface SpeechSettingsScreenProps {
   config: SpeechApiConfig | null;
   onSave(baseUrl: string, token: string, model: string, provider: SpeechProviderId, language: string): Promise<void>;
   onClose(): void;
+  rewriteConfig?: RewriteApiConfig | null;
+  onSaveRewrite?(config: RewriteApiConfig): Promise<void>;
+  onTestRewrite?(config: AISettings): Promise<number>;
 }
 
-export function SpeechSettingsScreen({ config, onSave, onClose }: SpeechSettingsScreenProps) {
+export function SpeechSettingsScreen({ config, onSave, onClose, rewriteConfig = null, onSaveRewrite, onTestRewrite }: SpeechSettingsScreenProps) {
   const initialProvider = config?.provider ?? 'openai';
   const initialPreset = SPEECH_PROVIDERS.find(provider => provider.id === initialProvider) ?? SPEECH_PROVIDERS[0];
   const [provider, setProvider] = useState<SpeechProviderId>(initialProvider);
@@ -70,6 +76,7 @@ export function SpeechSettingsScreen({ config, onSave, onClose }: SpeechSettings
           <button className="primary-button" type="submit" disabled={pending}>Save speech settings</button>
         </div>
       </form>
+      {onSaveRewrite && onTestRewrite && <RewriteSettingsSection config={rewriteConfig} onSave={onSaveRewrite} onTest={onTestRewrite} />}
     </main>
   );
 }

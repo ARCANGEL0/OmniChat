@@ -12,6 +12,8 @@ import { SpeechSettingsScreen } from './screens/SpeechSettingsScreen';
 import { StatusView } from './components/StatusView';
 import { connectionErrorMessage } from '../services/connection';
 import { startBeeperPolling } from '../services/polling';
+import type { RewriteApiConfig } from '../services';
+import type { AISettings } from '../services/ai';
 
 interface PhoneAppProps {
   isLoading: boolean;
@@ -21,6 +23,9 @@ interface PhoneAppProps {
   apiConfig: { baseUrl: string; token: string } | null;
   savedApiConfig?: { baseUrl: string; token: string } | null;
   speechConfig: SpeechApiConfig | null;
+  rewriteConfig?: RewriteApiConfig | null;
+  onSaveRewrite?(config: RewriteApiConfig): Promise<void>;
+  onTestRewrite?(config: AISettings): Promise<number>;
   startupError?: string;
   onConnect(baseUrl: string, token: string): Promise<boolean>;
   onLogout(): Promise<void>;
@@ -134,7 +139,8 @@ export function PhoneApp(props: PhoneAppProps) {
     if (!connected) throw new Error('Could not connect. Check the URL, token, and network access.');
   }} />;
 
-  if (settingsOpen) return <SpeechSettingsScreen config={props.speechConfig} onSave={props.onSaveSpeech} onClose={() => setSettingsOpen(false)} />;
+  if (settingsOpen) return <SpeechSettingsScreen config={props.speechConfig} onSave={props.onSaveSpeech} onClose={() => setSettingsOpen(false)}
+    rewriteConfig={props.rewriteConfig} onSaveRewrite={props.onSaveRewrite} onTestRewrite={props.onTestRewrite} />;
 
   if (route.name === 'networks') return <NetworksScreen accounts={props.accounts} chats={props.chats} onSelect={accountID => appStore.navigate({ type: 'selectAccount', accountID })} onOpenSettings={() => setSettingsOpen(true)} onLogout={() => { void props.onLogout(); }} />;
 

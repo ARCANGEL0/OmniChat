@@ -1,7 +1,7 @@
 import { pcmLevel } from '../../glasses/voiceRecord';
 
-export type VoiceState = 'idle' | 'starting' | 'recording' | 'recorded' | 'transcribing' | 'review' | 'sending' | 'error';
-export type VoiceAction = 'audio' | 'transcribe' | 'sendText' | 'recordAgain' | 'cancel';
+export type VoiceState = 'idle' | 'starting' | 'recording' | 'recorded' | 'transcribing' | 'rewriting' | 'review' | 'sending' | 'error';
+export type VoiceAction = 'audio' | 'transcribe' | 'rewrite' | 'sendText' | 'recordAgain' | 'cancel';
 export interface VoiceSnapshot {
   state: VoiceState;
   pcmBytes: number;
@@ -17,6 +17,7 @@ interface VoiceOptions {
   bridge: VoiceBridge;
   uploadAudio(pcm: Uint8Array): Promise<void>;
   transcribe(pcm: Uint8Array): Promise<string>;
+  rewrite?(text: string): Promise<string>;
   sendText(text: string): Promise<void>;
   onChange(snapshot: VoiceSnapshot): void;
   maxDurationMs?: number;
@@ -132,7 +133,7 @@ export class VoiceSessionController {
   async choose(action: VoiceAction): Promise<void> {
     if (action === 'cancel') return this.cancel();
     if (action === 'recordAgain') return this.start(this.destination);
-    if (!this.chunks.length || this.snapshot.state === 'sending' || this.snapshot.state === 'transcribing') return;
+    if (!this.chunks.length || this.snapshot.state === 'sending' || this.snapshot.state === 'transcribing' || this.snapshot.state === 'rewriting') return;
     const generation = this.generation;
     try {
       if (action === 'audio') {
@@ -150,6 +151,14 @@ export class VoiceSessionController {
         this.change('review');
         return;
       }
+      if (action === 'rewrite' && this.options.rewrite) {
+        this.change('rewriting');
+        const rewritten = await this.options.rewrite(this.snapshot.transcript);
+        if (generation !== this.generation || this.disposed) return;
+        this.snapshot = { ...this.snapshot, transcript: rewritten };
+        this.change('review');
+        return;
+      }
       if (action === 'sendText' && this.snapshot.state === 'review' && this.snapshot.transcript) {
         this.change('sending');
         await this.options.sendText(this.snapshot.transcript);
@@ -157,7 +166,13 @@ export class VoiceSessionController {
         this.reset();
       }
     } catch {
-      if (generation === this.generation && !this.disposed) this.change('error', 'Voice action failed; your recording is still available');
+      if (generation === this.generation && !this.disposed) {
+        if (action === 'rewrite') {
+          this.change('review', 'AI rewrite failed; original transcript kept');
+          return;
+        }
+        this.change('error', 'Voice action failed; your recording is still available');
+      }
     }
   }
 

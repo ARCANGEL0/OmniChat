@@ -38,6 +38,7 @@ export function mockBeeper(): Plugin {
         const path = req.url.split('?')[0];
         if (path === '/v1/info') { res.end(JSON.stringify({ app: { version: 'fixture' } })); return; }
         if (path === '/v1/stt' && req.method === 'POST') { req.resume(); req.on('end', () => res.end(JSON.stringify({ text: 'Fixture transcript' }))); return; }
+        if (path === '/v1/rewrite' && req.method === 'POST') { req.resume(); req.on('end', () => res.end(JSON.stringify({ choices: [{ message: { content: 'Fixture corrected transcript' } }] }))); return; }
         if (path === '/v1/assets/fixture-image') {
           res.setHeader('Content-Type', 'image/png');
           res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAH0lEQVR4nGMQCdjy//9/4kkGklQDSYZRG0ZtGDI2AAD14QqfZ+BwuQAAAABJRU5ErkJggg==', 'base64'));

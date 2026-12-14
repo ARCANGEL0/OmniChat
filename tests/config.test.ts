@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@evenrealities/even_hub_sdk', () => ({
   waitForEvenAppBridge: vi.fn().mockRejectedValue(new Error('No native bridge in unit test')),
 }));
-import { getConfig, updateApiConfig, updateConfig, updateSpeechApiConfig } from '../src/services/config';
+import { getConfig, updateApiConfig, updateConfig, updateSpeechApiConfig, updateRewriteApiConfig, getRewriteApiConfig, clearRewriteApiConfig } from '../src/services/config';
 
 beforeEach(() => localStorage.clear());
 
@@ -25,6 +25,17 @@ describe('serialized configuration updates', () => {
     expect(config.speechApiToken).toBe('speech-token');
     expect(config.speechApiProvider).toBe('arcxapi');
     expect(config.speechApiLanguage).toBe('en');
+  });
+
+  it('stores and clears AI rewrite settings independently of STT settings', async () => {
+    await updateApiConfig('https://beeper.example', 'beeper-token');
+    await updateSpeechApiConfig('https://speech.example', 'speech-token', 'model-a', 'arcxapi', 'en');
+    await updateRewriteApiConfig({ provider: 'anthropic', baseUrl: 'https://ai.example/messages', token: 'ai-token', model: 'claude-haiku-5-5' });
+    expect(await getRewriteApiConfig()).toEqual({ provider: 'anthropic', baseUrl: 'https://ai.example/messages', token: 'ai-token', model: 'claude-haiku-5-5' });
+    await clearRewriteApiConfig();
+    expect(await getRewriteApiConfig()).toBeNull();
+    expect((await getConfig()).apiToken).toBe('beeper-token');
+    expect((await getConfig()).speechApiToken).toBe('speech-token');
   });
 
   it('falls back to browser storage when the production bridge is unavailable', async () => {

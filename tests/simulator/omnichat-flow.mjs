@@ -57,7 +57,6 @@ async function waitUpgrade(route, kind) {
   }
   throw new Error(`No ${route} ${kind} render observed`);
 }
-await fetch(`${base}/api/console`, { method: 'DELETE' });
 await waitRoute('networks', 'networks');
 for (let attempt = 0; attempt < 240; attempt++) {
   if ((await logs()).some(entry => entry.message.startsWith('[OmniChat] accounts ready '))) break;
