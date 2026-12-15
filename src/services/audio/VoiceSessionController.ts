@@ -165,10 +165,13 @@ export class VoiceSessionController {
         if (generation !== this.generation || this.disposed) return;
         this.reset();
       }
-    } catch {
+    } catch (error) {
       if (generation === this.generation && !this.disposed) {
         if (action === 'rewrite') {
-          this.change('review', 'AI rewrite failed; original transcript kept');
+          const message = error instanceof Error && error.message === 'AI rewrite is not configured'
+            ? 'Configure AI Rewrite on the phone; original transcript kept'
+            : 'AI rewrite failed; original transcript kept';
+          this.change('review', message);
           return;
         }
         this.change('error', 'Voice action failed; your recording is still available');

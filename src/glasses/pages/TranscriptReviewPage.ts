@@ -10,22 +10,22 @@ interface ReviewAction {
   label: string;
 }
 
-export function reviewActions(rewriteEnabled = false): ReviewAction[] {
+export function reviewActions(rewriteEnabled = true): ReviewAction[] {
   return [
     { id: 'sendText', label: 'Send as text' },
     { id: 'audio', label: 'Send as voice note' },
-    ...(rewriteEnabled ? [{ id: 'rewrite' as const, label: 'Ask AI rewrite' }] : []),
+    ...(rewriteEnabled ? [{ id: 'rewrite' as const, label: 'Fix with AI' }] : []),
     { id: 'recordAgain', label: 'Listen again' },
     { id: 'cancel', label: 'Cancel' },
   ];
 }
 
-export function reviewActionAt(index: number, rewriteEnabled = false): VoiceAction {
+export function reviewActionAt(index: number, rewriteEnabled = true): VoiceAction {
   const actions = reviewActions(rewriteEnabled);
   return actions[((index % actions.length) + actions.length) % actions.length].id;
 }
 
-export function buildTranscriptReviewPage(transcript: string, page = 0, actionIndex = 0, rewriteEnabled = false, notice = ''): PageContract {
+export function buildTranscriptReviewPage(transcript: string, page = 0, actionIndex = 0, rewriteEnabled = true, notice = ''): PageContract {
   const pageCountValue = Math.max(1, Math.ceil(transcript.length / PAGE_SIZE));
   const pageIndex = Math.max(0, Math.min(page, pageCountValue - 1));
   const actions = reviewActions(rewriteEnabled);

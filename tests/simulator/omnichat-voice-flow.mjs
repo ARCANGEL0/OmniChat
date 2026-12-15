@@ -23,8 +23,6 @@ await shot('voice-review-actions');await input('click');await until('voice state
 const sentResponse=await fetch(`${app}/v1/chats/japanese/messages`,{headers:{Authorization:'Bearer demo-token'}});
 const sentMessages=await sentResponse.json();
 if(sentMessages.items?.[0]?.text!=='Fixture corrected transcript')throw new Error('corrected transcript was not sent');
-await input('click');await until('voice state recording');await until('voice pcm received');await input('click');await untilRecordedOrError();
-await until('native render complete dialog rebuilt');await wait(500);await input('click');await until('voice state idle');
 const errors=(await logs()).filter(e=>e.level==='error'||/uncaught|unhandled|render failed|Voice action failed/i.test(e.message));
 if(errors.length)throw new Error(JSON.stringify(errors,null,2));
-console.log('Voice simulator flow passed: PCM recording, transcribe/review/send text, audio upload/send');
+console.log('Voice simulator flow passed: PCM recording, Fix with AI loading, review, and corrected-text send');

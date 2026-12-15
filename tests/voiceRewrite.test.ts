@@ -35,6 +35,14 @@ describe('AI rewrite voice lifecycle', () => {
     expect(controller.snapshot.error).toMatch(/rewrite failed/i);
   });
 
+  it('guides unconfigured users to phone settings without losing the transcript', async () => {
+    const { controller } = await recorded(async () => { throw new Error('AI rewrite is not configured'); });
+    await controller.choose('rewrite');
+    expect(controller.snapshot.state).toBe('review');
+    expect(controller.snapshot.transcript).toBe('original transcript');
+    expect(controller.snapshot.error).toMatch(/configure AI Rewrite on the phone/i);
+  });
+
   it('ignores a late AI result after cancellation', async () => {
     let resolve!: (text: string) => void;
     const { controller } = await recorded(() => new Promise<string>(done => { resolve = done; }));
