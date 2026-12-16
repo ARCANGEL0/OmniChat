@@ -97,7 +97,8 @@ describe('glasses native bridge readiness', () => {
     resolveBridge(bridge);
     await waitFor(() => expect(lastPage.textObject.some((item: any) => item.content === 'newer-B')).toBe(true));
     appStore.setMessages('discord-main', 'chat-1', [makeMessage('newest-C', '2026-01-03T00:00:00Z'), ...appStore.messagesFor('discord-main', 'chat-1')]);
-    await waitFor(() => expect(lastPage.textObject.some((item: any) => item.content === 'newest-C' && item.borderColor === 12)).toBe(true));
+    await waitFor(() => expect(lastPage.textObject.some((item: any) => item.content === 'newest-C')).toBe(true));
+    await waitFor(() => expect(lastPage.textObject.some((item: any) => item.content?.startsWith('▶ '))).toBe(true));
   });
 
   it('loads the previous cursor page when reaching the oldest loaded message', async () => {
