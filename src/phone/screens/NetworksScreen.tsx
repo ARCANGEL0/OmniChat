@@ -1,6 +1,7 @@
 import { toNetwork } from '../../domain/networks';
 import type { BeeperAccount, BeeperChat } from '../../services/beeperClient';
 import { NetworkRail } from '../components/NetworkRail';
+import { OmniChatBrand } from '../components/OmniChatBrand';
 
 interface NetworksScreenProps {
   accounts: BeeperAccount[];
@@ -21,7 +22,7 @@ export function NetworksScreen({ accounts, chats, selectedAccountID, onSelect, o
   return (
     <main className="switchboard-shell">
       <header className="app-header">
-        <div><span className="brand-name">OmniChat</span><h1>Networks</h1><p>Choose one account. Stay in its conversations.</p></div>
+        <div><OmniChatBrand compact /><h1>Networks</h1><p>Choose one account. Stay in its conversations.</p></div>
         <div className="header-actions">
           {onLogout && <button type="button" className="quiet-button" onClick={onLogout}>Disconnect</button>}
           <button type="button" className="icon-button" onClick={onOpenSettings} aria-label="Open settings">Settings</button>

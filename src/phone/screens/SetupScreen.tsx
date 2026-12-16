@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { OmniChatBrand } from '../components/OmniChatBrand';
 
 interface SetupScreenProps {
   initialError?: string;
@@ -30,8 +31,7 @@ export function SetupScreen({ initialError = '', initialConfig, onConnect }: Set
   return (
     <main className="setup-shell">
       <section className="setup-intro" aria-labelledby="omnichat-title">
-        <div className="brand-mark" aria-hidden="true"><span>O</span></div>
-        <p className="brand-name">OmniChat</p>
+        <OmniChatBrand />
         <h1 id="omnichat-title">Every conversation,<br />in its own place.</h1>
         <p>Connect your Beeper Desktop and choose exactly which network you want to focus on.</p>
         <div className="setup-principles" aria-label="Privacy principles">

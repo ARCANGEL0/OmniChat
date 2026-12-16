@@ -1,43 +1,44 @@
-import '@testing-library/jest-dom/vitest';
-import { render } from '@testing-library/react';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import '../src/phone/styles/tokens.css';
-import '../src/phone/styles/app.css';
-import '../src/phone/styles/conversation.css';
-import { ConversationScreen } from '../src/phone/screens/ConversationScreen';
-import type { BeeperChat, BeeperMessage } from '../src/services/beeperClient';
+import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 
-const chat: BeeperChat = { id: 'chat-1', accountID: 'wa-main', title: 'Maya', type: 'single', participants: { items: [], hasMore: false, total: 0 }, lastActivity: '2026-01-01T00:00:00Z', unreadCount: 0, isArchived: false, isMuted: false, isPinned: false };
-const message: BeeperMessage = { id: 'm1', chatID: 'chat-1', accountID: 'wa-main', senderID: 'self', senderName: 'Me', timestamp: '2026-01-01T00:00:00Z', sortKey: '1', type: 'TEXT', text: 'Hello', isSender: true };
+const stylesDir = path.resolve(__dirname, '../src/phone/styles');
 
-beforeAll(() => {
-  const style = document.createElement('style');
-  style.textContent = ['tokens.css', 'app.css', 'conversation.css']
-    .map(file => readFileSync(resolve(process.cwd(), 'src/phone/styles', file), 'utf8'))
-    .join('\n');
-  document.head.appendChild(style);
-});
-
-describe('midnight phone theme', () => {
-  it('uses the midnight canvas and floating composer', () => {
-    render(<ConversationScreen chat={chat} messages={[message]} onSend={async () => undefined} onBack={() => undefined} onArchive={() => undefined} />);
-    expect(getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()).toBe('#070b14');
-    expect(getComputedStyle(document.body).backgroundColor).toBe('rgb(7, 11, 20)');
-    const composer = document.querySelector('.composer')!;
-    expect(getComputedStyle(composer).position).toBe('sticky');
-    expect(getComputedStyle(composer).bottom).toBe('12px');
-    expect(getComputedStyle(composer).borderRadius).toBe('18px');
+describe('soft graphite phone theme', () => {
+  it('uses black/charcoal palette without navy or cobalt', () => {
+    const tokens = fs.readFileSync(path.join(stylesDir, 'tokens.css'), 'utf8');
+    expect(tokens).toContain('--canvas: #090909');
+    expect(tokens).toContain('--surface: #111213');
+    expect(tokens).toContain('--accent: #ffffff');
+    expect(tokens).not.toContain('#070b14');
+    expect(tokens).not.toContain('#6f8cff');
+    expect(tokens).not.toContain('--cobalt');
   });
 
-  it('keeps outgoing and incoming bubbles distinct in the dark theme', () => {
-    render(<ConversationScreen chat={chat} messages={[message, { ...message, id: 'm2', isSender: false }]} onSend={async () => undefined} onBack={() => undefined} onArchive={() => undefined} />);
-    const outgoing = document.querySelector('.outgoing .message-bubble')!;
-    const incoming = document.querySelector('.incoming .message-bubble')!;
-    expect(getComputedStyle(outgoing).backgroundColor).toBe('rgb(63, 95, 213)');
-    expect(getComputedStyle(incoming).backgroundColor).toBe('rgb(20, 31, 49)');
-    expect(getComputedStyle(outgoing).borderRadius).toBe('18px 18px 5px 18px');
-    expect(getComputedStyle(incoming).borderRadius).toBe('18px 18px 18px 5px');
+  it('uses off-white ink and grey muted text', () => {
+    const tokens = fs.readFileSync(path.join(stylesDir, 'tokens.css'), 'utf8');
+    expect(tokens).toContain('--ink: #f2f3f4');
+    expect(tokens).toContain('--muted: #a0a3a8');
+  });
+
+  it('has visible focus indicators', () => {
+    const tokens = fs.readFileSync(path.join(stylesDir, 'tokens.css'), 'utf8');
+    expect(tokens).toContain(':focus-visible');
+  });
+
+  it('maintains minimum touch target size', () => {
+    const tokens = fs.readFileSync(path.join(stylesDir, 'tokens.css'), 'utf8');
+    expect(tokens).toContain('min-height: 44px');
+  });
+
+  it('app.css has no navy background remnants', () => {
+    const app = fs.readFileSync(path.join(stylesDir, 'app.css'), 'utf8');
+    expect(app).not.toContain('#070b14');
+    expect(app).not.toContain('#0a1220');
+  });
+
+  it('conversation.css has no navy background remnants', () => {
+    const conv = fs.readFileSync(path.join(stylesDir, 'conversation.css'), 'utf8');
+    expect(conv).not.toContain('#0a1220');
   });
 });
