@@ -33,5 +33,7 @@ export function providerPreset(id: AIProviderId): AIProviderPreset | undefined {
 }
 
 export function modelFor(settings: AISettings): string {
-  return settings.model.trim() || providerPreset(settings.provider)?.defaultModel || '';
+  const model = settings.model.trim();
+  if (!model) throw new Error('AI model is required');
+  return model;
 }
