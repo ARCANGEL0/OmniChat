@@ -56,6 +56,16 @@ describe('glasses page contracts', () => {
     expect(incoming?.borderRadius).toBe(6);
   });
 
+  it('marks the selected message in text and closes the input frame', () => {
+    const page = buildConversationPage(chat, [message(false, 'On my way'), message(true, 'See you at six')], { selectedMessageID: 'in' });
+    assertContract(page);
+    const input = page.textObject.find(item => item.containerName === 'input');
+    expect(input?.borderWidth).toBe(1);
+    expect(input?.borderRadius).toBeGreaterThan(0);
+    expect(input?.borderColor).toBeGreaterThan(0);
+    expect(page.textObject.find(item => item.containerName === 'time0')?.content).toContain('▶');
+  });
+
   it('paginates long messages without exceeding container or character limits', () => {
     const page = buildConversationPage(chat, [message(false, 'Long message content. '.repeat(150))], { composer: 'Tap to dictate' });
     assertContract(page);

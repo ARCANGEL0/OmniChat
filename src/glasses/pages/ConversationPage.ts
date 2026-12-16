@@ -95,10 +95,10 @@ function paginate(units: Unit[]): Unit[][] {
   return pages;
 }
 
-const mk = (id: number, name: string, x: number, w: number, y: number, h: number, content: string, border: number, bright: number, capture = false, highlight = false) =>
+const mk = (id: number, name: string, x: number, w: number, y: number, h: number, content: string, border: number, bright: number, capture = false) =>
   new TextContainerProperty({
     containerID: id, containerName: name, xPosition: x, yPosition: y, width: w, height: h, paddingLength: 2,
-    borderWidth: border, borderColor: highlight ? 12 : border ? 3 : 0, borderRadius: border ? 6 : 0,
+    borderWidth: border, borderColor: border ? 3 : 0, borderRadius: border ? 6 : 0,
     content, textColor: bright, isEventCapture: capture ? 1 : 0, zOrderIndex: id,
   });
 
@@ -158,8 +158,8 @@ export function buildConversationRenderPlan(chat: BeeperChat, messages: BeeperMe
         isEventCapture: 0, zOrderIndex: 1,
       }),
       ...slots.flatMap((slot, index) => [
-        mk(2 + index * 2, `bub${index}`, slot.bx, BUB_W, slot.y, slot.h, slot.bubble, slot.show ? 1 : 0, slot.selected ? 4 : 2, false, slot.selected),
-        mk(3 + index * 2, `time${index}`, slot.tx, TIME_W, slot.timeY, slot.th, slot.time, 0, 1),
+        mk(2 + index * 2, `bub${index}`, slot.bx, BUB_W, slot.y, slot.h, slot.bubble, slot.show ? 1 : 0, slot.show ? 3 : 1),
+        mk(3 + index * 2, `time${index}`, slot.tx, TIME_W, slot.timeY, slot.th, slot.selected ? `▶ ${slot.time}` : slot.time, 0, 1),
       ]),
       mk(11, 'input', 2, 572, 250, 36, glassContent(pxTruncate(`${options.composer || 'Tap to listen'}${progress}`, 340)), 1, 3, true),
     ],
@@ -167,8 +167,6 @@ export function buildConversationRenderPlan(chat: BeeperChat, messages: BeeperMe
     imageObject: parts.map(part => part.container),
     menuObject: menuFor({ name: 'conversation', accountID: chat.accountID, chatID: chat.id }, { archived: chat.isArchived }),
   };
-  page.textObject[page.textObject.length - 1].borderColor = 8;
-  page.textObject[page.textObject.length - 1].borderRadius = 0;
   return { page: { ...page, containerTotalNum: pageCount(page), pageCount: pageCountValue }, imageJobs: parts.map(part => part.job) };
 }
 
