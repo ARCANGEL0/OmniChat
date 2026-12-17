@@ -56,11 +56,12 @@
 .settings-shell h1 { font-size: 2.2rem; margin-bottom: 10px; }
 .settings-shell header p { color: var(--muted); line-height: 1.6; }
 @media (max-width: 760px) {
-  .setup-shell { grid-template-columns: 1fr; gap: 26px; padding: 24px 16px; }
-  .setup-intro .brand-name { margin-bottom: 20px; }
-  .setup-intro h1 { font-size: 2.45rem; }
+  .setup-shell { grid-template-columns: 1fr; gap: 24px; padding: 32px 20px; max-width: 480px; }
+  .setup-intro { text-align: center; }
+  .setup-intro .omnichat-brand { justify-content: center; margin-bottom: 16px; }
+  .setup-intro h1 { font-size: 2.2rem; }
   .setup-intro > p { margin-bottom: 0; }
-  .setup-principles { margin-top: 18px; }
+  .setup-principles { margin-top: 18px; justify-content: center; }
   .setup-panel { padding: 22px 18px; }
   .switchboard-shell { padding: 22px 14px; }
   .network-rail { grid-template-columns: 1fr; }
