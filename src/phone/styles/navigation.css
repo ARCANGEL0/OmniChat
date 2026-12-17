@@ -1,0 +1,68 @@
+/* Phone layout — bottom tab navigation */
+.phone-layout { display: flex; flex-direction: column; height: 100dvh; }
+.phone-content { flex: 1; overflow-y: auto; }
+
+.bottom-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px; background: var(--surface-raised);
+  border-top: 1px solid var(--line); flex-shrink: 0;
+}
+.bottom-nav-brand { display: flex; align-items: center; }
+.bottom-nav-tabs { display: flex; gap: 4px; }
+.bottom-tab {
+  display: flex; align-items: center; gap: 8px; padding: 10px 18px;
+  border: none; border-radius: 12px; background: transparent;
+  color: var(--muted); font-size: .85rem; font-weight: 700;
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.bottom-tab:hover { background: var(--surface-hover); color: var(--ink); }
+.bottom-tab.active { background: var(--surface-hover); color: var(--ink); }
+.tab-icon { font-size: 1.1rem; }
+.bottom-nav-logout {
+  border: none; background: transparent; color: var(--muted);
+  font-size: 1.2rem; padding: 8px 12px; cursor: pointer; border-radius: 8px;
+}
+.bottom-nav-logout:hover { color: var(--danger); background: var(--surface-hover); }
+
+/* Networks screen — pill navigation */
+.networks-screen { padding: 28px 22px; max-width: 800px; margin: auto; }
+.networks-header { margin-bottom: 24px; }
+.networks-header h1 { font-size: 1.8rem; margin-bottom: 6px; }
+.networks-header p { color: var(--muted); font-size: .88rem; }
+.network-pills { display: flex; flex-wrap: wrap; gap: 12px; }
+.network-pill {
+  display: flex; align-items: center; gap: 12px; padding: 14px 20px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface-raised); color: var(--ink);
+  cursor: pointer; transition: border-color .18s, background .18s;
+}
+.network-pill:hover { border-color: var(--accent); background: var(--surface-hover); }
+.network-pill.selected { border-color: var(--accent); background: var(--surface-hover); }
+.pill-icon { display: grid; place-items: center; }
+.pill-text { display: flex; flex-direction: column; text-align: left; }
+.pill-text strong { font-size: .9rem; }
+.pill-text small { color: var(--muted); font-size: .7rem; text-transform: capitalize; }
+.pill-badge {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px;
+  border-radius: 999px; background: var(--accent); color: var(--canvas);
+  font-size: .68rem; font-weight: 800; padding: 0 6px;
+}
+
+/* Tabbed settings */
+.settings-tabs { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 1px solid var(--line); padding-bottom: 0; }
+.settings-tab {
+  padding: 12px 20px; border: none; background: transparent;
+  color: var(--muted); font-size: .85rem; font-weight: 700;
+  cursor: pointer; border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+}
+.settings-tab:hover { color: var(--ink); }
+.settings-tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+
+@media (max-width: 640px) {
+  .network-pills { flex-direction: column; }
+  .network-pill { border-radius: 16px; }
+  .bottom-nav { padding: 8px 12px; }
+  .bottom-tab { padding: 8px 14px; font-size: .8rem; }
+  .settings-tabs { overflow-x: auto; }
+}

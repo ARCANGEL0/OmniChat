@@ -35,9 +35,9 @@ describe('phone setup and account navigation', () => {
   it('shows duplicate protocols as separate account destinations', () => {
     const onSelect = vi.fn();
     render(<NetworksScreen accounts={accounts} chats={[chat]} onSelect={onSelect} onOpenSettings={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /whatsapp · personal/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /whatsapp · work/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /whatsapp · personal/i }));
+    expect(screen.getByRole('tab', { name: /whatsapp · personal/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /whatsapp · work/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /whatsapp · personal/i }));
     expect(onSelect).toHaveBeenCalledWith('whatsapp-personal');
   });
 
