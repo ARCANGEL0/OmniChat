@@ -132,7 +132,7 @@ export function RewriteSettingsSection({ config, onSave, onTest }: RewriteSettin
         {modelsError && <p className="model-note" role="alert">{modelsError}</p>}
         {!modelsLoading && canDiscover && models.length > 0 && <p className="model-note">{models.length} model{models.length !== 1 ? 's' : ''} available</p>}
         {!modelsLoading && canDiscover && models.length === 0 && <p className="model-note">No models discovered.</p>}
-        {!canDiscover && provider !== 'ollama' && <p className="model-note">Enter your API key above to discover models.</p>}
+        {!canDiscover && <p className="model-note">Enter your API key above to discover models.</p>}
         {status && <p role="status" className="settings-status">{status}</p>}
         <div className="stt-actions">
           <button className="secondary-button" type="button" disabled={pending} onClick={async () => {

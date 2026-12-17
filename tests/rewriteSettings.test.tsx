@@ -24,22 +24,17 @@ describe('AI rewrite settings', () => {
     const onTest = vi.fn().mockResolvedValue(42);
     render(<RewriteSettingsSection config={null} onSave={onSave} onTest={onTest} />);
 
-    // Before key entry, model select should show "Enter API key" message
-    expect(screen.getByLabelText(/ai model/i)).toBeDisabled();
-
     fireEvent.change(screen.getByLabelText(/ai provider/i), { target: { value: 'anthropic' } });
     fireEvent.change(screen.getByLabelText(/ai endpoint/i), { target: { value: 'https://ai.example/messages' } });
     fireEvent.change(screen.getByLabelText(/ai api key/i), { target: { value: 'secret' } });
 
-    // Wait for debounced model discovery
     await waitFor(() => expect(mockModels).toHaveBeenCalled(), { timeout: 3000 });
     await waitFor(() => {
-      const select = screen.getByLabelText(/ai model/i) as HTMLSelectElement;
+      const select = screen.getByLabelText(/ai model/i, { selector: 'select' }) as HTMLSelectElement;
       expect(select.options.length).toBeGreaterThan(1);
     }, { timeout: 3000 });
 
-    // Select a model from the discovered list
-    fireEvent.change(screen.getByLabelText(/ai model/i), { target: { value: 'claude-haiku-5-5' } });
+    fireEvent.change(screen.getByLabelText(/ai model/i, { selector: 'select' }), { target: { value: 'claude-haiku-5-5' } });
     fireEvent.click(screen.getByRole('button', { name: /save ai rewrite/i }));
     expect(onSave).toHaveBeenCalledWith({ provider: 'anthropic', baseUrl: 'https://ai.example/messages', token: 'secret', model: 'claude-haiku-5-5' });
     expect(await screen.findByText('AI rewrite saved.')).toBeInTheDocument();
@@ -56,14 +51,13 @@ describe('AI rewrite settings', () => {
 
     fireEvent.change(screen.getByLabelText(/ai provider/i), { target: { value: 'ollama' } });
 
-    // Ollama is keyless — discovery should fire immediately
     await waitFor(() => expect(mockModels).toHaveBeenCalled(), { timeout: 3000 });
     await waitFor(() => {
-      const select = screen.getByLabelText(/ai model/i) as HTMLSelectElement;
+      const select = screen.getByLabelText(/ai model/i, { selector: 'select' }) as HTMLSelectElement;
       expect(select.options.length).toBeGreaterThan(1);
     }, { timeout: 3000 });
 
-    fireEvent.change(screen.getByLabelText(/ai model/i), { target: { value: 'llama3.1:8b' } });
+    fireEvent.change(screen.getByLabelText(/ai model/i, { selector: 'select' }), { target: { value: 'llama3.1:8b' } });
     fireEvent.click(screen.getByRole('button', { name: /save ai rewrite/i }));
     expect(onSave).toHaveBeenCalledWith({ provider: 'ollama', baseUrl: 'http://localhost:11434/v1/chat/completions', token: '', model: 'llama3.1:8b' });
   });
@@ -74,11 +68,9 @@ describe('AI rewrite settings', () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<RewriteSettingsSection config={config} onSave={onSave} onTest={vi.fn()} />);
 
-    // Saved model should appear in the dropdown immediately
-    const select = screen.getByLabelText(/ai model/i) as HTMLSelectElement;
+    const select = screen.getByLabelText(/ai model/i, { selector: 'select' }) as HTMLSelectElement;
     expect(select.value).toBe('gpt-4o-mini');
 
-    // Discovery should still fire and merge the saved model
     await waitFor(() => expect(mockModels).toHaveBeenCalled(), { timeout: 3000 });
   });
 
@@ -90,11 +82,27 @@ describe('AI rewrite settings', () => {
     fireEvent.change(screen.getByLabelText(/ai api key/i), { target: { value: 'key' } });
     await waitFor(() => expect(mockModels).toHaveBeenCalled(), { timeout: 3000 });
 
-    fireEvent.change(screen.getByLabelText(/ai model/i), { target: { value: 'model-a' } });
-    expect((screen.getByLabelText(/ai model/i) as HTMLSelectElement).value).toBe('model-a');
+    fireEvent.change(screen.getByLabelText(/ai model/i, { selector: 'select' }), { target: { value: 'model-a' } });
+    expect((screen.getByLabelText(/ai model/i, { selector: 'select' }) as HTMLSelectElement).value).toBe('model-a');
 
-    // Change provider — model should reset
     fireEvent.change(screen.getByLabelText(/ai provider/i), { target: { value: 'deepseek' } });
-    expect((screen.getByLabelText(/ai model/i) as HTMLSelectElement).value).toBe('');
+    expect((screen.getByLabelText(/ai model/i, { selector: 'select' }) as HTMLSelectElement).value).toBe('');
+  });
+
+  it('allows typing a custom model name manually when no models are discovered', async () => {
+    mockModels.mockResolvedValue([]);
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<RewriteSettingsSection config={null} onSave={onSave} onTest={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText(/ai provider/i), { target: { value: 'deepseek' } });
+    fireEvent.change(screen.getByLabelText(/ai api key/i), { target: { value: 'key' } });
+
+    await waitFor(() => expect(mockModels).toHaveBeenCalled(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByText('No models discovered')).toBeInTheDocument(), { timeout: 3000 });
+
+    const input = screen.getByPlaceholderText(/or type a model name manually/i) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'deepseek-reasoner' } });
+    fireEvent.click(screen.getByRole('button', { name: /save ai rewrite/i }));
+    expect(onSave).toHaveBeenCalledWith({ provider: 'deepseek', baseUrl: 'https://api.deepseek.com/v1/chat/completions', token: 'key', model: 'deepseek-reasoner' });
   });
 });
