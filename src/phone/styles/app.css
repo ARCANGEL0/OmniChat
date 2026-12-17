@@ -1,6 +1,9 @@
 .setup-shell { min-height: 100dvh; display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,460px); align-items: center; gap: clamp(44px,7vw,110px); max-width: 1160px; margin: auto; padding: 48px 36px; }
 .setup-intro { max-width: 510px; }
 .setup-intro .brand-name { margin-bottom: 34px; }
+.setup-brand { display: flex; justify-content: center; margin-bottom: 24px; }
+.setup-intro { text-align: center; }
+.setup-intro .omnichat-brand { justify-content: center; margin-bottom: 16px; }
 .setup-intro h1 { font-size: clamp(2.4rem,4.8vw,4.25rem); line-height: 1.04; margin-bottom: 24px; }
 .setup-intro > p { color: var(--muted); line-height: 1.7; max-width: 440px; }
 .setup-principles { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 30px; }

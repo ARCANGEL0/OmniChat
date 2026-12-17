@@ -1,29 +1,45 @@
-/* Phone layout — bottom tab navigation */
-.phone-layout { display: flex; flex-direction: column; min-height: 100dvh; }
-.phone-content { flex: 1; overflow-y: auto; min-height: 0; }
+/* Phone layout — docked bottom navigation, never requires scrolling to reach */
+.phone-layout { display: flex; flex-direction: column; min-height: 100dvh; position: relative; overflow: hidden; }
+.phone-content { flex: 1; overflow-y: auto; min-height: 0; padding-bottom: 78px; }
 
 .bottom-nav {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 16px; background: var(--surface-raised);
-  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--line); flex-shrink: 0;
+  position: fixed;
+  bottom: env(safe-area-inset-bottom);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: rgba(17, 18, 19, 0.92);
+  backdrop-filter: blur(18px) saturate(180%);
+  border-top: 1px solid var(--line);
+  flex-shrink: 0;
+  z-index: 50;
 }
-.bottom-nav-brand { display: flex; align-items: center; }
-.bottom-nav-tabs { display: flex; gap: 4px; }
+.bottom-nav-brand { display: flex; align-items: center; gap: 10px; }
+.bottom-nav-tabs { display: flex; gap: 6px; }
 .bottom-tab {
-  display: flex; align-items: center; gap: 8px; padding: 10px 18px;
-  border: none; border-radius: 12px; background: transparent;
-  color: var(--muted); font-size: .85rem; font-weight: 700;
-  cursor: pointer; transition: background .15s, color .15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, transform 0.1s;
+  white-space: nowrap;
 }
-.bottom-tab:hover { background: var(--surface-hover); color: var(--ink); }
-.bottom-tab.active { background: var(--surface-hover); color: var(--ink); }
-.tab-icon { font-size: 1.1rem; }
-.bottom-nav-logout {
-  border: none; background: transparent; color: var(--muted);
-  font-size: 1.2rem; padding: 8px 12px; cursor: pointer; border-radius: 8px;
-}
-.bottom-nav-logout:hover { color: var(--danger); background: var(--surface-hover); }
+.bottom-tab:hover { background: rgba(255,255,255,0.06); color: var(--ink); }
+.bottom-tab.active { color: var(--accent); background: rgba(255,255,255,0.10); }
+.bottom-tab:active { transform: scale(0.95); }
+.tab-icon { font-size: 1.35rem; line-height: 1; }
+.tab-label { font-size: 0.72rem; letter-spacing: 0.02em; }
 
 /* Networks screen — pill navigation */
 .networks-screen { padding: 28px 22px; max-width: 800px; margin: auto; }
@@ -32,13 +48,14 @@
 .networks-header p { color: var(--muted); font-size: .88rem; }
 .network-pills { display: flex; flex-wrap: wrap; gap: 12px; }
 .network-pill {
-  display: flex; align-items: center; gap: 12px; padding: 14px 20px;
-  border: 1px solid var(--line); border-radius: 999px;
-  background: var(--surface-raised); color: var(--ink);
-  cursor: pointer; transition: border-color .18s, background .18s;
+  display: flex; align-items: center; gap: 14px; padding: 16px 22px;
+  border: 1px solid var(--line); border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0));
+  color: var(--ink);
+  cursor: pointer; transition: border-color 0.2s, background 0.2s, transform 0.1s, box-shadow 0.2s;
 }
-.network-pill:hover { border-color: var(--accent); background: var(--surface-hover); }
-.network-pill.selected { border-color: var(--accent); background: var(--surface-hover); }
+.network-pill:hover { border-color: #4a5568; background: var(--surface-hover); transform: translateY(-1px); }
+.network-pill.selected { border-color: var(--accent); background: rgba(255,255,255,0.06); box-shadow: 0 0 0 4px rgba(255,255,255,0.10); }
 .pill-icon { display: grid; place-items: center; }
 .pill-text { display: flex; flex-direction: column; text-align: left; }
 .pill-text strong { font-size: .9rem; }

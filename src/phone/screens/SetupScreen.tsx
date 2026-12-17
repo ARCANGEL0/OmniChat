@@ -31,7 +31,7 @@ export function SetupScreen({ initialError = '', initialConfig, onConnect }: Set
   return (
     <main className="setup-shell">
       <section className="setup-intro" aria-labelledby="omnichat-title">
-        <OmniChatBrand />
+        <div className="setup-brand"><OmniChatBrand /></div>
         <h1 id="omnichat-title">Every conversation,<br />in its own place.</h1>
         <p>Connect your Beeper Desktop and choose exactly which network you want to focus on.</p>
         <div className="setup-principles" aria-label="Privacy principles">

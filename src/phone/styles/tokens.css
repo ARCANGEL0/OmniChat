@@ -67,6 +67,8 @@ h1 { letter-spacing: -.035em; }
 .model-select { width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #0d0e0f; color: var(--ink); padding: 13px 14px; min-height: 46px; }
 .model-select:focus { border-color: var(--accent); }
 .model-note { color: var(--muted); font-size: .72rem; margin-top: 6px; line-height: 1.5; }
+.model-field-group { display: flex; gap: 8px; align-items: flex-end; }
+.model-field-group input { min-width: 0; flex: 1; }
 
 /* Brand lockup */
 .omnichat-brand { display: flex; align-items: center; gap: 12px; }
