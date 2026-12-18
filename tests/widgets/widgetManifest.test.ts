@@ -12,7 +12,7 @@ describe('Widget manifest.json', () => {
     expect(manifest.config).toBeDefined();
     expect(manifest.interval).toBeDefined();
     expect(manifest.data).toBeDefined();
-    expect(manifest.responseMap).toBeDefined();
+    expect(manifest.data.responseMap).toBeDefined();
     expect(manifest.defaultData).toBeDefined();
     expect(manifest.bindings).toBeDefined();
   });
@@ -43,19 +43,22 @@ describe('Widget manifest.json', () => {
       ...layout.expanded.textObject.map(c => c.containerName),
       ...layout.expanded.imageObject.map(c => c.containerName),
     ]);
-    for (const key of Object.keys(manifest.responseMap)) {
+    const responseMap = manifest.data.responseMap;
+    for (const key of Object.keys(responseMap)) {
       expect(allContainerNames.has(key)).toBe(true);
     }
   });
 
   it('bindings keys match responseMap keys', () => {
-    const responseKeys = new Set(Object.keys(manifest.responseMap));
+    const responseMap = manifest.data.responseMap;
+    const responseKeys = new Set(Object.keys(responseMap));
     const bindingKeys = new Set(Object.keys(manifest.bindings));
     expect([...bindingKeys].every(k => responseKeys.has(k))).toBe(true);
   });
 
   it('defaultData.response keys match responseMap keys', () => {
-    const responseKeys = new Set(Object.keys(manifest.responseMap));
+    const responseMap = manifest.data.responseMap;
+    const responseKeys = new Set(Object.keys(responseMap));
     const defaultKeys = new Set(Object.keys(manifest.defaultData.response));
     expect([...defaultKeys].every(k => responseKeys.has(k))).toBe(true);
   });
