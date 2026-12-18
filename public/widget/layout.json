@@ -1,0 +1,61 @@
+{
+  "card": {
+    "containerTotalNum": 2,
+    "textObject": [
+      {
+        "containerID": 1,
+        "containerName": "summary",
+        "xPosition": 12,
+        "yPosition": 12,
+        "width": 328,
+        "height": 48,
+        "content": "Loading…"
+      },
+      {
+        "containerID": 2,
+        "containerName": "unread-badge",
+        "xPosition": 12,
+        "yPosition": 68,
+        "width": 328,
+        "height": 24,
+        "content": "",
+        "isEventCapture": 1
+      }
+    ],
+    "imageObject": []
+  },
+  "expanded": {
+    "containerTotalNum": 3,
+    "textObject": [
+      {
+        "containerID": 1,
+        "containerName": "summary",
+        "xPosition": 12,
+        "yPosition": 12,
+        "width": 552,
+        "height": 48,
+        "content": "Loading…"
+      },
+      {
+        "containerID": 2,
+        "containerName": "network1",
+        "xPosition": 12,
+        "yPosition": 68,
+        "width": 552,
+        "height": 28,
+        "content": "",
+        "isEventCapture": 1
+      },
+      {
+        "containerID": 3,
+        "containerName": "network2",
+        "xPosition": 12,
+        "yPosition": 100,
+        "width": 552,
+        "height": 28,
+        "content": ""
+      }
+    ],
+    "imageObject": []
+  }
+}

@@ -45,6 +45,16 @@ export function mockBeeper(): Plugin {
           return;
         }
         if (path === '/v1/assets/upload/base64' && req.method === 'POST') { req.resume(); req.on('end', () => res.end(JSON.stringify({ uploadID: 'fixture-upload', duration: 1 }))); return; }
+        if (path === '/v1/widget' && req.method === 'GET') {
+          const widgetResponse = {
+            summary: '2 unread messages',
+            unreadBadge: '2',
+            network1: 'WhatsApp · Personal · 2',
+            network2: 'Discord · Design team · 0',
+          };
+          res.end(JSON.stringify(widgetResponse));
+          return;
+        }
         if (path === '/v1/accounts') { res.end(JSON.stringify({ accounts })); return; }
         if (path === '/v1/chats') {
           const query = new URL(req.url, 'http://fixture.local').searchParams;

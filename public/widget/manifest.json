@@ -1,0 +1,36 @@
+{
+  "layout": "layout.json",
+  "config": {},
+  "interval": {
+    "seconds": 300
+  },
+  "data": {
+    "interval": 300,
+    "endpoint": "/v1/widget",
+    "request": {
+      "method": "GET",
+      "url": "/v1/widget"
+    }
+  },
+  "responseMap": {
+    "summary": "$.summary",
+    "unread-badge": "$.unread-badge",
+    "network1": "$.network1",
+    "network2": "$.network2"
+  },
+  "defaultData": {
+    "config": {},
+    "response": {
+      "summary": "0 unread messages",
+      "unread-badge": "0",
+      "network1": "No networks",
+      "network2": ""
+    }
+  },
+  "bindings": {
+    "summary": { "from": "data.summary" },
+    "unread-badge": { "from": "data.unread-badge" },
+    "network1": { "from": "data.network1" },
+    "network2": { "from": "data.network2" }
+  }
+}
