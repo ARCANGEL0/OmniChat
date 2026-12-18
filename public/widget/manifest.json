@@ -6,10 +6,10 @@
   },
   "data": {
     "interval": 300,
-    "endpoint": "/v1/widget",
+    "endpoint": "https://example.com/v1/widget",
     "request": {
       "method": "GET",
-      "url": "/v1/widget"
+      "url": "https://example.com/v1/widget"
     },
     "responseMap": {
       "summary": "$.summary",
