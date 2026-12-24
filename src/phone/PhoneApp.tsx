@@ -169,6 +169,7 @@ export function PhoneApp(props: PhoneAppProps) {
       onDraftChange={text => appStore.setDraft(route.accountID, route.chatID, text)}
       replyTarget={appStore.replyTargetFor(route.accountID, route.chatID)}
       onClearReply={() => appStore.clearReplyTarget(route.accountID, route.chatID)}
+      beeperConfig={props.apiConfig}
       onBack={() => appStore.navigate({ type: 'back', archived: chat.isArchived })}
       onArchive={(chatID, archived) => {
         void appStore.setArchiveState(route.accountID, chatID, archived)

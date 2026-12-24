@@ -13,9 +13,10 @@ interface ConversationScreenProps {
   onArchive(chatID: string, archived: boolean): void;
   replyTarget?: ReplyTarget;
   onClearReply?(): void;
+  beeperConfig?: { baseUrl: string; token: string } | null;
 }
 
-export function ConversationScreen({ chat, messages, draft, onDraftChange, onSend, onBack, onArchive, replyTarget, onClearReply }: ConversationScreenProps) {
+export function ConversationScreen({ chat, messages, draft, onDraftChange, onSend, onBack, onArchive, replyTarget, onClearReply, beeperConfig }: ConversationScreenProps) {
   const ordered = [...messages].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   return (
     <main className="conversation-shell">
@@ -31,7 +32,7 @@ export function ConversationScreen({ chat, messages, draft, onDraftChange, onSen
           const showDate = !previous || previous.timestamp.slice(0, 10) !== message.timestamp.slice(0, 10);
           return <div key={message.id}>
             {showDate && <div className="date-separator"><span>{formatDate(message.timestamp)}</span></div>}
-            <MessageBubble message={message} showSender={chat.type === 'group'} />
+            <MessageBubble message={message} showSender={chat.type === 'group'} beeperConfig={beeperConfig} />
           </div>;
         })}
       </section>

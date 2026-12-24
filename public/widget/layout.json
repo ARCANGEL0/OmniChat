@@ -1,59 +1,132 @@
 {
   "card": {
-    "containerTotalNum": 2,
+    "containerTotalNum": 4,
     "textObject": [
       {
         "containerID": 1,
-        "containerName": "summary",
+        "containerName": "title",
         "xPosition": 12,
         "yPosition": 12,
-        "width": 328,
-        "height": 48,
-        "content": "Loading…"
+        "width": 300,
+        "height": 28,
+        "content": "Notifications",
+        "textColor": 4,
+        "zOrderIndex": 1,
+        "isEventCapture": 0
       },
       {
         "containerID": 2,
-        "containerName": "unread-badge",
-        "xPosition": 12,
-        "yPosition": 68,
-        "width": 328,
-        "height": 24,
+        "containerName": "unread-count",
+        "xPosition": 240,
+        "yPosition": 12,
+        "width": 100,
+        "height": 28,
         "content": "",
+        "textColor": 3,
+        "zOrderIndex": 2,
+        "isEventCapture": 0
+      },
+      {
+        "containerID": 3,
+        "containerName": "notif-1",
+        "xPosition": 12,
+        "yPosition": 52,
+        "width": 328,
+        "height": 60,
+        "content": "",
+        "textColor": 4,
+        "zOrderIndex": 3,
+        "isEventCapture": 0
+      },
+      {
+        "containerID": 4,
+        "containerName": "notif-2",
+        "xPosition": 12,
+        "yPosition": 118,
+        "width": 328,
+        "height": 60,
+        "content": "",
+        "textColor": 3,
+        "zOrderIndex": 4,
         "isEventCapture": 1
       }
     ],
     "imageObject": []
   },
   "expanded": {
-    "containerTotalNum": 3,
+    "containerTotalNum": 6,
     "textObject": [
       {
         "containerID": 1,
-        "containerName": "summary",
+        "containerName": "title",
         "xPosition": 12,
         "yPosition": 12,
         "width": 552,
-        "height": 48,
-        "content": "Loading…"
+        "height": 28,
+        "content": "Notifications",
+        "textColor": 4,
+        "zOrderIndex": 1,
+        "isEventCapture": 0
       },
       {
         "containerID": 2,
-        "containerName": "network1",
-        "xPosition": 12,
-        "yPosition": 68,
-        "width": 552,
+        "containerName": "unread-count",
+        "xPosition": 452,
+        "yPosition": 12,
+        "width": 112,
         "height": 28,
         "content": "",
-        "isEventCapture": 1
+        "textColor": 3,
+        "zOrderIndex": 2,
+        "isEventCapture": 0
       },
       {
         "containerID": 3,
-        "containerName": "network2",
+        "containerName": "notif-1",
         "xPosition": 12,
-        "yPosition": 100,
+        "yPosition": 52,
         "width": 552,
-        "height": 28,
-        "content": ""
+        "height": 56,
+        "content": "",
+        "textColor": 4,
+        "zOrderIndex": 3,
+        "isEventCapture": 0
+      },
+      {
+        "containerID": 4,
+        "containerName": "notif-2",
+        "xPosition": 12,
+        "yPosition": 114,
+        "width": 552,
+        "height": 56,
+        "content": "",
+        "textColor": 4,
+        "zOrderIndex": 4,
+        "isEventCapture": 0
+      },
+      {
+        "containerID": 5,
+        "containerName": "notif-3",
+        "xPosition": 12,
+        "yPosition": 176,
+        "width": 552,
+        "height": 56,
+        "content": "",
+        "textColor": 3,
+        "zOrderIndex": 5,
+        "isEventCapture": 0
+      },
+      {
+        "containerID": 6,
+        "containerName": "notif-4",
+        "xPosition": 12,
+        "yPosition": 232,
+        "width": 552,
+        "height": 56,
+        "content": "",
+        "textColor": 3,
+        "zOrderIndex": 6,
+        "isEventCapture": 1
       }
     ],
     "imageObject": []

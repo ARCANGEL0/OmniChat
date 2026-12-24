@@ -47,10 +47,14 @@ export function mockBeeper(): Plugin {
         if (path === '/v1/assets/upload/base64' && req.method === 'POST') { req.resume(); req.on('end', () => res.end(JSON.stringify({ uploadID: 'fixture-upload', duration: 1 }))); return; }
         if (path === '/v1/widget' && req.method === 'GET') {
           const widgetResponse = {
-            summary: '2 unread messages',
-            unreadBadge: '2',
-            network1: 'WhatsApp · Personal · 2',
-            network2: 'Discord · Design team · 0',
+            title: 'Notifications',
+            unreadCount: '2',
+            notifications: [
+              'Maya — "Are we still on for 6?"',
+              'Alex — Design review in 10 min',
+              'WhatsApp Group — New message from Sarah',
+              'Telegram — Product notes updated',
+            ],
           };
           res.end(JSON.stringify(widgetResponse));
           return;

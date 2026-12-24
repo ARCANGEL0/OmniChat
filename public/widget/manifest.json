@@ -12,25 +12,31 @@
       "url": "https://example.com/v1/widget"
     },
     "responseMap": {
-      "summary": "$.summary",
-      "unread-badge": "$.unread-badge",
-      "network1": "$.network1",
-      "network2": "$.network2"
+      "title": "$.title",
+      "unread-count": "$.unread-count",
+      "notif-1": "$.notif-1",
+      "notif-2": "$.notif-2",
+      "notif-3": "$.notif-3",
+      "notif-4": "$.notif-4"
     }
   },
   "defaultData": {
     "config": {},
     "response": {
-      "summary": "0 unread messages",
-      "unread-badge": "0",
-      "network1": "No networks",
-      "network2": ""
+      "title": "Notifications",
+      "unread-count": "0",
+      "notif-1": "No unread messages",
+      "notif-2": "",
+      "notif-3": "",
+      "notif-4": ""
     }
   },
   "bindings": {
-    "summary": { "from": "data.summary" },
-    "unread-badge": { "from": "data.unread-badge" },
-    "network1": { "from": "data.network1" },
-    "network2": { "from": "data.network2" }
+    "title": { "from": "data.title" },
+    "unread-count": { "from": "data.unread-count" },
+    "notif-1": { "from": "data.notif-1" },
+    "notif-2": { "from": "data.notif-2" },
+    "notif-3": { "from": "data.notif-3" },
+    "notif-4": { "from": "data.notif-4" }
   }
 }

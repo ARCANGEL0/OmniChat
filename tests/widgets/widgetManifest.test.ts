@@ -63,9 +63,16 @@ describe('Widget manifest.json', () => {
     expect([...defaultKeys].every(k => responseKeys.has(k))).toBe(true);
   });
 
-  it('defaultData.response values are strings', () => {
-    for (const value of Object.values(manifest.defaultData.response)) {
-      expect(typeof value).toBe('string');
+  it('defaultData.response values match expected types', () => {
+    const responseMap = manifest.data.responseMap;
+    for (const [key, value] of Object.entries(manifest.defaultData.response)) {
+      // Title/unreadCount are strings; notifications is an array of strings
+      if (key === 'notifications') {
+        expect(Array.isArray(value)).toBe(true);
+        value.forEach(v => expect(typeof v).toBe('string'));
+      } else {
+        expect(typeof value).toBe('string');
+      }
     }
   });
 });
