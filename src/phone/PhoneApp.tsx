@@ -10,6 +10,8 @@ import { ChatListScreen } from './screens/ChatListScreen';
 import { ConversationScreen } from './screens/ConversationScreen';
 import { SpeechSettingsScreen } from './screens/SpeechSettingsScreen';
 import { StatusView } from './components/StatusView';
+import { SplashScreen } from './components/SplashScreen';
+import { version as appVersion } from '../../app.json';
 import { BottomNav } from './components/BottomNav';
 import { connectionErrorMessage } from '../services/connection';
 import { startBeeperPolling } from '../services/polling';
@@ -39,6 +41,7 @@ export function PhoneApp(props: PhoneAppProps) {
   const [activeTab, setActiveTab] = useState<'networks' | 'settings'>('networks');
   const [loadError, setLoadError] = useState('');
   const client = useMemo(() => props.apiConfig ? new BeeperClient(props.apiConfig) : null, [props.apiConfig]);
+  const splash = useSplash(props.isLoading);
 
   useEffect(() => {
     if (client) appStore.setArchiveClient(client);
@@ -91,9 +94,11 @@ export function PhoneApp(props: PhoneAppProps) {
       try {
         const result = await client.listChatsUpTo(120, { accountIDs: [accountID] }, publish);
         publish(result.chats);
+        appStore.finishRequest(scope, generation, true);
         return;
       } catch (error) { lastError = error; }
     }
+    appStore.finishRequest(scope, generation, false);
     if (appStore.isLatestRequest(scope, generation)) {
       const network = props.accounts.find(account => account.accountID === accountID)?.network || 'this account';
       setLoadError(`Could not load ${network}: ${connectionErrorMessage(lastError)}`);
@@ -107,8 +112,25 @@ export function PhoneApp(props: PhoneAppProps) {
     try {
       const result = await client.listMessages(chatID, { accountID });
       if (appStore.isLatestRequest(scope, generation)) appStore.setMessages(accountID, chatID, result.messages, { cursor: result.cursor, hasMore: result.hasMore });
+      appStore.finishRequest(scope, generation, true);
     } catch {
+      appStore.finishRequest(scope, generation, false);
       if (appStore.isLatestRequest(scope, generation)) setLoadError('Could not load this conversation. Try reopening it.');
+    }
+  }, [client]);
+
+  const loadOlderMessages = useCallback(async (accountID: string, chatID: string) => {
+    if (!client) return;
+    const history = appStore.historyFor(accountID, chatID);
+    if (!history.hasMore) return;
+    const scope = `history:${accountID}:${chatID}`;
+    const generation = appStore.beginRequest(scope);
+    try {
+      const result = await client.listMessages(chatID, { accountID, cursor: history.cursor, direction: 'before' });
+      if (appStore.isLatestRequest(scope, generation)) appStore.prependMessages(accountID, chatID, result.messages, { cursor: result.cursor, hasMore: result.hasMore });
+      appStore.finishRequest(scope, generation, true);
+    } catch {
+      appStore.finishRequest(scope, generation, false);
     }
   }, [client]);
 
@@ -126,11 +148,13 @@ export function PhoneApp(props: PhoneAppProps) {
     return startBeeperPolling(load, route.name === 'conversation' ? 3000 : 15000);
   }, [client, route, loadAccount, loadMessages]);
 
-  if (props.isLoading) return <StatusView title="Opening OmniChat" message="Restoring your connection and workspaces…" />;
-  if (!props.isAuthenticated) return <SetupScreen initialError={props.startupError} initialConfig={props.savedApiConfig} onConnect={async (url, token) => {
+  // One splash element in the same tree position in every branch, so it fades out instead of remounting.
+  const overlay = splash.visible ? <SplashScreen leaving={!props.isLoading} /> : null;
+  if (props.isLoading) return <>{null}{overlay}</>;
+  if (!props.isAuthenticated) return <><SetupScreen initialError={props.startupError} initialConfig={props.savedApiConfig} onConnect={async (url, token) => {
     const connected = await props.onConnect(url, token);
     if (!connected) throw new Error('Could not connect. Check the URL, token, and network access.');
-  }} />;
+  }} />{overlay}</>;
 
   const handleTabChange = (tab: 'networks' | 'settings') => {
     setActiveTab(tab);
@@ -139,12 +163,13 @@ export function PhoneApp(props: PhoneAppProps) {
 
   const content = (() => {
     if (activeTab === 'settings') {
-      return <SpeechSettingsScreen config={props.speechConfig} onSave={props.onSaveSpeech} onClose={() => setActiveTab('networks')}
-        rewriteConfig={props.rewriteConfig} onSaveRewrite={props.onSaveRewrite} onTestRewrite={props.onTestRewrite} />;
+      return <SpeechSettingsScreen config={props.speechConfig} onSave={props.onSaveSpeech}
+        rewriteConfig={props.rewriteConfig} onSaveRewrite={props.onSaveRewrite} onTestRewrite={props.onTestRewrite}
+        apiConfig={props.apiConfig} onLogout={() => { void props.onLogout(); }} version={appVersion} />;
     }
 
     if (route.name === 'networks') {
-      return <NetworksScreen accounts={props.accounts} chats={props.chats} onSelect={accountID => appStore.navigate({ type: 'selectAccount', accountID })} />;
+      return <NetworksScreen accounts={props.accounts} chats={allChats(props.accounts, props.chats)} onSelect={accountID => appStore.navigate({ type: 'selectAccount', accountID })} />;
     }
 
     if (route.name === 'chats') {
@@ -153,7 +178,8 @@ export function PhoneApp(props: PhoneAppProps) {
       const chats = appStore.chatsFor(route.accountID, route.archived);
       return <>
         {loadError && <p className="inline-error" role="alert">{loadError}</p>}
-        <ChatListScreen account={account} chats={chats.length ? chats : props.chats} archived={route.archived}
+        <ChatListScreen account={account} chats={chats.length ? chats : props.chats} archived={route.archived} config={props.apiConfig}
+          loading={appStore.loadStateFor(`chats:${route.accountID}`) !== 'ready' && appStore.loadStateFor(`chats:${route.accountID}`) !== 'error'}
           onToggleArchive={archived => appStore.navigate({ type: 'showArchived', archived })}
           onSelect={chatID => appStore.navigate({ type: 'openChat', chatID })}
           onBack={() => appStore.navigate({ type: 'changeApp' })} />
@@ -170,6 +196,11 @@ export function PhoneApp(props: PhoneAppProps) {
       replyTarget={appStore.replyTargetFor(route.accountID, route.chatID)}
       onClearReply={() => appStore.clearReplyTarget(route.accountID, route.chatID)}
       beeperConfig={props.apiConfig}
+      network={props.accounts.find(account => account.accountID === route.accountID)?.network}
+      onReply={message => appStore.setReplyTarget(route.accountID, route.chatID, message)}
+      hasOlder={appStore.historyFor(route.accountID, route.chatID).hasMore}
+      onLoadOlder={() => loadOlderMessages(route.accountID, route.chatID)}
+      loading={appStore.loadStateFor(`messages:${route.accountID}:${route.chatID}`) !== 'ready'}
       onBack={() => appStore.navigate({ type: 'back', archived: chat.isArchived })}
       onArchive={(chatID, archived) => {
         void appStore.setArchiveState(route.accountID, chatID, archived)
@@ -192,10 +223,33 @@ export function PhoneApp(props: PhoneAppProps) {
       }} />;
   })();
 
-  return (
-    <div className="phone-layout">
+  const immersive = activeTab === 'networks' && route.name === 'conversation';
+  return <>
+    <div className={`phone-layout${immersive ? ' immersive' : ''}`}>
       <div className="phone-content">{content}</div>
-      <BottomNav activeTab={activeTab} onTabChange={handleTabChange} onLogout={() => { void props.onLogout(); }} />
+      {!immersive && <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />}
     </div>
-  );
+    {overlay}
+  </>;
+}
+
+/** Keep the splash up at least briefly so it never flashes, then fade it out. */
+const SPLASH_MIN_MS = 600;
+const SPLASH_FADE_MS = 220;
+function useSplash(loading: boolean): { visible: boolean } {
+  const shownAt = useRef(Date.now());
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    if (loading) { setVisible(true); return; }
+    const wait = Math.max(0, SPLASH_MIN_MS - (Date.now() - shownAt.current)) + SPLASH_FADE_MS;
+    const timer = setTimeout(() => setVisible(false), wait);
+    return () => clearTimeout(timer);
+  }, [loading]);
+  return { visible };
+}
+
+/** Network tiles count unread across every chat page loaded so far. */
+function allChats(accounts: BeeperAccount[], fallback: BeeperChat[]): BeeperChat[] {
+  const loaded = accounts.flatMap(account => [...appStore.chatsFor(account.accountID, false), ...appStore.chatsFor(account.accountID, true)]);
+  return loaded.length ? loaded : fallback;
 }

@@ -72,7 +72,8 @@ describe('phone conversations', () => {
   it('archives the current conversation through an explicit action', () => {
     const onArchive = vi.fn();
     render(<ConversationScreen chat={chat} messages={[]} onSend={vi.fn()} onBack={vi.fn()} onArchive={onArchive} />);
-    fireEvent.click(screen.getByRole('button', { name: /^archive chat$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /conversation options/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /^archive chat$/i }));
     expect(onArchive).toHaveBeenCalledWith('chat-1', true);
   });
 });

@@ -1,36 +1,33 @@
-import { OmniChatBrand } from './OmniChatBrand';
+import { Icon } from './Icon';
+
+type Tab = 'networks' | 'settings';
 
 interface BottomNavProps {
-  activeTab: 'networks' | 'settings';
-  onTabChange(tab: 'networks' | 'settings'): void;
-  onLogout?(): void;
+  activeTab: Tab;
+  onTabChange(tab: Tab): void;
 }
 
-export function BottomNav({ activeTab, onTabChange, onLogout }: BottomNavProps) {
+const TABS: Array<{ id: Tab; label: string; icon: 'networks' | 'settings' }> = [
+  { id: 'networks', label: 'Networks', icon: 'networks' },
+  { id: 'settings', label: 'Settings', icon: 'settings' },
+];
+
+/** Floating two-tab bar; hidden inside conversations, where the composer owns the bottom. */
+export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
   return (
     <nav className="bottom-nav" aria-label="Main navigation">
-      <div className="bottom-nav-brand"><OmniChatBrand compact /></div>
-      <div className="bottom-nav-tabs">
+      {TABS.map(tab => (
         <button
+          key={tab.id}
           type="button"
-          className={`bottom-tab${activeTab === 'networks' ? ' active' : ''}`}
-          onClick={() => onTabChange('networks')}
-          aria-current={activeTab === 'networks' ? 'page' : undefined}
+          className={`bottom-tab${activeTab === tab.id ? ' active' : ''}`}
+          onClick={() => onTabChange(tab.id)}
+          aria-current={activeTab === tab.id ? 'page' : undefined}
         >
-          <span className="tab-icon">◈</span>
-          <span className="tab-label">Networks</span>
+          <Icon name={tab.icon} />
+          <span>{tab.label}</span>
         </button>
-        <button
-          type="button"
-          className={`bottom-tab${activeTab === 'settings' ? ' active' : ''}`}
-          onClick={() => onTabChange('settings')}
-          aria-current={activeTab === 'settings' ? 'page' : undefined}
-        >
-          <span className="tab-icon">⚙</span>
-          <span className="tab-label">Settings</span>
-        </button>
-      </div>
-      {onLogout && <button type="button" className="bottom-nav-logout" onClick={onLogout} aria-label="Disconnect">⏻</button>}
+      ))}
     </nav>
   );
 }

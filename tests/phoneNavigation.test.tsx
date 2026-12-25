@@ -32,19 +32,19 @@ describe('phone setup and account navigation', () => {
     expect(screen.queryByText('secret-token')).not.toBeInTheDocument();
   });
 
-  it('shows duplicate protocols as separate account destinations', () => {
+  it('shows duplicate protocols as separate account tiles', () => {
     const onSelect = vi.fn();
     render(<NetworksScreen accounts={accounts} chats={[chat]} onSelect={onSelect} onOpenSettings={vi.fn()} />);
-    expect(screen.getByRole('tab', { name: /whatsapp · personal/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /whatsapp · work/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: /whatsapp · personal/i }));
+    expect(screen.getByRole('button', { name: /whatsapp · personal/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /whatsapp · work/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /whatsapp · personal/i }));
     expect(onSelect).toHaveBeenCalledWith('whatsapp-personal');
   });
 
   it('toggles active and archived chat workspaces for the selected account', () => {
     const onToggleArchive = vi.fn();
     render(<ChatListScreen account={accounts[0]} chats={[chat]} archived={false} onToggleArchive={onToggleArchive} onSelect={vi.fn()} onBack={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /show archived/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^archived$/i }));
     expect(onToggleArchive).toHaveBeenCalledWith(true);
   });
 });

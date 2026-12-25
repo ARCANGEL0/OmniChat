@@ -90,8 +90,8 @@ export function RewriteSettingsSection({ config, onSave, onTest }: RewriteSettin
   }
 
   return (
-    <section className="rewrite-settings" aria-labelledby="rewrite-settings-title">
-      <header><span className="step-label">Optional</span><h2 id="rewrite-settings-title">AI rewrite</h2><p className="muted">Fix transcription mistakes using the last three chat messages for context. No answer is generated and your original wording is preserved where possible.</p></header>
+    <section className="settings-group rewrite-settings" aria-labelledby="rewrite-settings-title">
+      <header><h2 id="rewrite-settings-title">AI rewrite</h2><p>Optional. Fix transcription mistakes using the last three chat messages for context. No answer is generated and your original wording is preserved where possible.</p></header>
       <form className="setup-form" onSubmit={save}>
         <label htmlFor="ai-provider">AI provider</label>
         <select id="ai-provider" value={provider} onChange={event => {
@@ -124,7 +124,7 @@ export function RewriteSettingsSection({ config, onSave, onTest }: RewriteSettin
                     ? 'Select a model'
                     : 'No models discovered'}
               </option>
-              {models.map(m => <option key={m} value={m}>{m}</option>)}
+              {[...new Set(models)].map(m => <option key={m} value={m}>{m}</option>)}
             </select>
           )}
           <input id="ai-model-input" className="model-select" placeholder="Or type a model name manually" value={customModel} onChange={event => { setCustomModel(event.target.value); setModel(''); }} />

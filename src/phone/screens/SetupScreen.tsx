@@ -31,17 +31,17 @@ export function SetupScreen({ initialError = '', initialConfig, onConnect }: Set
   return (
     <main className="setup-shell">
       <section className="setup-intro" aria-labelledby="omnichat-title">
-        <div className="setup-brand"><OmniChatBrand /></div>
-        <h1 id="omnichat-title">Every conversation,<br />in its own place.</h1>
-        <p>Connect your Beeper Desktop and choose exactly which network you want to focus on.</p>
-        <div className="setup-principles" aria-label="Privacy principles">
-          <span>Your server</span><span>Your accounts</span><span>Your keys</span>
-        </div>
+        <OmniChatBrand />
+        <h1 id="omnichat-title">Every network, in its own place.</h1>
+        <p>Connect Beeper Desktop to read and reply from your phone and Even G2. Your server, your accounts, your keys.</p>
       </section>
       <section className="setup-panel" aria-labelledby="connect-title">
-        <div className="step-label">Connection setup</div>
-        <h2 id="connect-title">Connect to Beeper</h2>
-        <p className="muted">Use the Desktop API details from Beeper → Settings → Integrations. Nothing is preconfigured.</p>
+        <h2 id="connect-title">Connect to Beeper Desktop</h2>
+        <ol className="setup-steps">
+          <li><span>Open <strong>Settings → Integrations</strong> and turn on <strong>Allow connections</strong>.<img src="/beeper-desktop-setup/01-integrations.png" alt="" loading="lazy" /></span></li>
+          <li><span>Under <strong>Approved connections</strong>, select <strong>+</strong>.<img src="/beeper-desktop-setup/02-approved-connections.png" alt="" loading="lazy" /></span></li>
+          <li><span>Create a token, then paste it below with the server URL.<img src="/beeper-desktop-setup/03-create-access-token.png" alt="" loading="lazy" /></span></li>
+        </ol>
         <form onSubmit={submit} className="setup-form">
           <label htmlFor="beeper-url">Beeper server URL</label>
           <input id="beeper-url" type="url" required value={baseUrl} onChange={e => setBaseUrl(e.target.value)} placeholder="https://your-server.example" autoComplete="url" spellCheck={false} />
@@ -49,12 +49,12 @@ export function SetupScreen({ initialError = '', initialConfig, onConnect }: Set
           <label htmlFor="beeper-token">API token</label>
           <div className="secret-field">
             <input id="beeper-token" type={visible ? 'text' : 'password'} required value={token} onChange={e => setToken(e.target.value)} placeholder="Paste your approved-connection token" autoComplete="off" spellCheck={false} />
-            <button type="button" className="quiet-button" onClick={() => setVisible(value => !value)} aria-label={visible ? 'Hide API token' : 'Show API token'}>{visible ? 'Hide' : 'Show'}</button>
+            <button type="button" className="secondary-button" onClick={() => setVisible(value => !value)} aria-label={visible ? 'Hide API token' : 'Show API token'}>{visible ? 'Hide' : 'Show'}</button>
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="primary-button" type="submit" disabled={pending}>{pending ? 'Testing connection…' : 'Test and connect'}</button>
+          <div className="form-actions"><button className="primary-button wide" type="submit" disabled={pending}>{pending ? 'Testing connection…' : 'Test and connect'}</button></div>
         </form>
-        <p className="setup-footnote">For replies and archive actions, enable <strong>Allow sensitive actions</strong> for this token in Beeper.</p>
+        <p className="setup-footnote">To send replies, voice notes, read receipts and archive changes, enable <strong>Allow sensitive actions</strong> for this token in Beeper.</p>
       </section>
     </main>
   );

@@ -8,13 +8,16 @@ import { SPEECH_PROVIDERS, testProvider, type SpeechProviderId, type SpeechSetti
 interface SpeechSettingsScreenProps {
   config: SpeechApiConfig | null;
   onSave(baseUrl: string, token: string, model: string, provider: SpeechProviderId, language: string): Promise<void>;
-  onClose(): void;
   rewriteConfig?: RewriteApiConfig | null;
   onSaveRewrite?(config: RewriteApiConfig): Promise<void>;
   onTestRewrite?(config: AISettings): Promise<number>;
+  apiConfig?: { baseUrl: string; token: string } | null;
+  onLogout?(): void;
+  version?: string;
 }
 
-export function SpeechSettingsScreen({ config, onSave, onClose, rewriteConfig = null, onSaveRewrite, onTestRewrite }: SpeechSettingsScreenProps) {
+/** Settings: connection, speech to text, AI rewrite and about, as grouped cards. */
+export function SpeechSettingsScreen({ config, onSave, rewriteConfig = null, onSaveRewrite, onTestRewrite, apiConfig, onLogout, version }: SpeechSettingsScreenProps) {
   const initialProvider = config?.provider ?? 'openai';
   const initialPreset = SPEECH_PROVIDERS.find(provider => provider.id === initialProvider) ?? SPEECH_PROVIDERS[0];
   const [provider, setProvider] = useState<SpeechProviderId>(initialProvider);
@@ -41,9 +44,15 @@ export function SpeechSettingsScreen({ config, onSave, onClose, rewriteConfig = 
   }
 
   return (
-    <main className="settings-shell">
-      <button type="button" className="back-button" onClick={onClose}>← Back</button>
-      <header><span className="step-label">Voice</span><h1>Speech to text</h1><p>Choose who transcribes your recordings. Your audio goes only to the provider or custom endpoint you select.</p></header>
+    <main className="screen">
+      <header className="screen-header"><h1>Settings</h1></header>
+      {apiConfig && <section className="settings-group" aria-labelledby="connection-title">
+        <header><h2 id="connection-title">Connection</h2><p>The Beeper Desktop server this phone talks to.</p></header>
+        <div className="connection-row"><span className="status-dot" aria-hidden="true" /><code>{hostOf(apiConfig.baseUrl)}</code></div>
+        {onLogout && <div className="form-actions"><button type="button" className="danger-button" onClick={onLogout}>Disconnect</button></div>}
+      </section>}
+      <section className="settings-group" aria-labelledby="speech-title">
+      <header><h2 id="speech-title">Speech to text</h2><p>Choose who transcribes your recordings. Your audio goes only to the provider or custom endpoint you select.</p></header>
       <form className="setup-form" onSubmit={save}>
         <label htmlFor="speech-provider">Provider</label>
         <select id="speech-provider" value={provider} onChange={event => {
@@ -76,7 +85,19 @@ export function SpeechSettingsScreen({ config, onSave, onClose, rewriteConfig = 
           <button className="primary-button" type="submit" disabled={pending}>Save speech settings</button>
         </div>
       </form>
+      </section>
       {onSaveRewrite && onTestRewrite && <RewriteSettingsSection config={rewriteConfig} onSave={onSaveRewrite} onTest={onTestRewrite} />}
+      <section className="settings-group" aria-labelledby="about-title">
+        <header><h2 id="about-title">About</h2></header>
+        <dl className="about-list">
+          <dt>Version</dt><dd>{version ?? '—'}</dd>
+          <dt>Licences</dt><dd>MIT, with third-party notices in the app bundle</dd>
+        </dl>
+      </section>
     </main>
   );
+}
+
+function hostOf(url: string): string {
+  try { return new URL(url).host; } catch { return url; }
 }
