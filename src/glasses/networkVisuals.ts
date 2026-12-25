@@ -64,9 +64,17 @@ async function renderAppIcon(size = 24): Promise<Uint8Array> {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d')!;
+  // The mark is pixel art: scale it in whole pixels, never blurred.
+  ctx.imageSmoothingEnabled = false;
   ctx.drawImage(bitmap, 0, 0, size, size);
   bitmap.close();
   return pngBytes(canvas);
+}
+
+/** The OmniChat mark at any size, e.g. centred on the loading page. */
+export function appLogoPart(id: number, name: string, x: number, y: number, size: number): ImagePart {
+  const container = new ImageContainerProperty({ containerID: id, containerName: name, xPosition: x, yPosition: y, width: size, height: size, zOrderIndex: id });
+  return { container, job: { containerID: id, containerName: name, cacheKey: `omnichat-icon:${size}`, load: () => renderAppIcon(size) } };
 }
 
 export function networkIconPart(account: BeeperAccount, id: number, name: string, x: number, y: number, size: number): ImagePart {

@@ -11,24 +11,19 @@ const chat: BeeperChat = { id: 'chat', accountID: 'a', title: 'Maya', type: 'sin
 const account: BeeperAccount = { accountID: 'a', network: 'WhatsApp', status: 'connected', user: { id: 'u', fullName: 'Personal' } };
 
 describe('message action cards and borderless headers', () => {
-  it('offers Reply and Cancel for a text message', () => {
-    const page = buildMessageActionCardPage(chat, message, 0);
-    assertPageContract(page);
-    const body = page.textObject.find(item => item.isEventCapture === 1)?.content;
-    expect(body).toContain('▶ Reply');
-    expect(body).toContain('Cancel');
-    expect(body).not.toContain('View image');
-    expect(messageActionAt(message, 0)).toBe('reply');
-    expect(messageActionAt(message, 1)).toBe('cancel');
-  });
-
-  it('offers View image, Reply, and Cancel for an image', () => {
+  it('offers View message, Reply and Cancel for every message', () => {
     const image = { ...message, type: 'IMAGE' as const, attachments: [{ id: 'img', type: 'img', mimeType: 'image/jpeg', srcURL: 'mxc://image' }] };
-    const page = buildMessageActionCardPage(chat, image, 0);
-    expect(page.textObject.find(item => item.isEventCapture === 1)?.content).toContain('▶ View image');
-    expect(messageActionAt(image, 0)).toBe('viewImage');
-    expect(messageActionAt(image, 1)).toBe('reply');
-    expect(messageActionAt(image, 2)).toBe('cancel');
+    for (const item of [message, image]) {
+      const page = buildMessageActionCardPage(chat, item, 0);
+      assertPageContract(page);
+      const body = page.textObject.find(container => container.isEventCapture === 1)?.content;
+      expect(body).toContain('▶ View message');
+      expect(body).toContain('Reply');
+      expect(body).toContain('Cancel');
+      expect(messageActionAt(item, 0)).toBe('viewMessage');
+      expect(messageActionAt(item, 1)).toBe('reply');
+      expect(messageActionAt(item, 2)).toBe('cancel');
+    }
   });
 
   it('changes the focused image rendering job when zoom changes', () => {

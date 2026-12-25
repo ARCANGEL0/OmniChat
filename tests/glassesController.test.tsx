@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StartUpPageCreateResult } from '@evenrealities/even_hub_sdk';
 import { appStore } from '../src/state/appStore';
 import { BeeperClient } from '../src/services/beeperClient';
+import { MENU_VIEW_MESSAGE } from '../src/glasses/menus';
 
 vi.mock('../src/glasses/voiceFooter', () => ({ renderVoiceFooter: vi.fn().mockResolvedValue(new Uint8Array([1])) }));
 
@@ -118,10 +119,30 @@ describe('glasses native bridge readiness', () => {
   });
 
   it('rebuilds when navigation changes after the bridge is ready', async () => {
-    render(<GlassesUI beeperConfig={null} />);
+    render(<GlassesUI beeperConfig={null} accounts={[{ accountID: 'discord-main', network: 'Discord', user: { id: 'self' } }]} />);
     resolveBridge(bridge);
     await waitFor(() => expect(createCalls).toBe(1));
     appStore.navigate({ type: 'selectAccount', accountID: 'discord-main' });
     await waitFor(() => expect(rebuildCalls).toBeGreaterThan(0));
+  });
+
+  it('sends the read receipt only when View message is chosen, never while browsing', async () => {
+    const markRead = vi.spyOn(BeeperClient.prototype, 'markRead').mockResolvedValue(undefined);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 404 })));
+    const chat = { id: 'c', accountID: 'a', title: 'Maya', type: 'single' as const, participants: { items: [], hasMore: false, total: 0 }, lastActivity: '', unreadCount: 1, isArchived: false, isMuted: false, isPinned: false };
+    const messages = ['m1', 'm2'].map((id, index) => ({ id, chatID: 'c', accountID: 'a', senderID: 's', senderName: 'Maya', timestamp: `2026-01-0${index + 1}T00:00:00Z`, sortKey: String(index), type: 'TEXT' as const, text: id, isSender: false }));
+    appStore.setChats('a', false, [chat]);
+    appStore.setMessages('a', 'c', messages);
+    appStore.restore({ name: 'conversation', accountID: 'a', chatID: 'c' });
+    render(<GlassesUI beeperConfig={{ baseUrl: 'https://beeper.test', token: 't' }} accounts={[{ accountID: 'a', network: 'WhatsApp', user: { id: 'self' } }]} />);
+    resolveBridge(bridge);
+    await waitFor(() => expect(createCalls).toBe(1));
+    eventHandler({ textEvent: { eventType: 1 } });
+    eventHandler({ textEvent: { eventType: 2 } });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(markRead).not.toHaveBeenCalled();
+    eventHandler({ menuItemClickEvent: { itemID: MENU_VIEW_MESSAGE } });
+    await waitFor(() => expect(markRead).toHaveBeenCalledWith('c', 'm2'));
+    vi.unstubAllGlobals();
   });
 });

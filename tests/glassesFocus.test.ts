@@ -23,14 +23,22 @@ describe('focused message input and pages', () => {
     expect(reduceGlassesEvent({ kind: 'menu', itemID: MENU_CLOSE_FOCUS }, route)).toEqual({ type: 'closeFocus' });
   });
 
-  it('renders focused Japanese text as bitmap jobs within the image budget', () => {
+  it('renders focused Japanese text natively, with no bitmap jobs', () => {
     const plan = buildFocusedMessagePage(chat, message());
+    assertPageContract(plan.page);
+    expect(plan.imageJobs.filter(job => job.cacheKey.startsWith('m1:'))).toHaveLength(0);
+    expect(plan.page.textObject.find(item => item.containerName === 'focus-body')?.content).toContain(message().text);
+    expect((plan.page.imageObject ?? []).length).toBeLessThanOrEqual(4);
+    expect(plan.page.menuObject?.menuItems?.map(item => item.itemID)).toContain(MENU_REPLY);
+  });
+
+  it('still rasterizes scripts the firmware font lacks, within the image budget', () => {
+    const plan = buildFocusedMessagePage(chat, message({ text: 'مرحبا بالعالم' }));
     assertPageContract(plan.page);
     const contentJobs = plan.imageJobs.filter(job => job.cacheKey.startsWith('m1:'));
     expect(contentJobs.length).toBeGreaterThan(0);
     expect(contentJobs.length).toBeLessThanOrEqual(2);
     expect((plan.page.imageObject ?? []).length).toBeLessThanOrEqual(4);
-    expect(plan.page.menuObject?.menuItems?.map(item => item.itemID)).toContain(MENU_REPLY);
   });
 
   it('renders an actual image attachment with authenticated lazy jobs', () => {
@@ -43,8 +51,8 @@ describe('focused message input and pages', () => {
   });
 
   it('invalidates focused Unicode bitmaps when message content changes', () => {
-    const first = buildFocusedMessagePage(chat, message({ text: '最初の本文' }));
-    const edited = buildFocusedMessagePage(chat, message({ text: '編集された本文' }));
+    const first = buildFocusedMessagePage(chat, message({ text: 'مرحبا' }));
+    const edited = buildFocusedMessagePage(chat, message({ text: 'مرحبا بالعالم' }));
     expect(first.imageJobs.filter(job => job.cacheKey.startsWith('m1:')).map(job => job.cacheKey))
       .not.toEqual(edited.imageJobs.filter(job => job.cacheKey.startsWith('m1:')).map(job => job.cacheKey));
   });

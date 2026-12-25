@@ -1,24 +1,22 @@
 import { MenuContainerProperty, MenuItemProperty, TextContainerProperty } from '@evenrealities/even_hub_sdk';
 import type { BeeperChat, BeeperMessage } from '../../services/beeperClient';
 import { glassContent } from '../glassText';
-import { imageAttachmentFor } from '../messageMedia';
-import { MENU_CANCEL, MENU_REPLY, MENU_VIEW_IMAGE } from '../menus';
+import { MENU_CANCEL, MENU_REPLY, MENU_VIEW_MESSAGE } from '../menus';
 import { pageCount, type PageContract } from '../pageContract';
 
-export type MessageCardAction = 'viewImage' | 'reply' | 'cancel';
+export type MessageCardAction = 'viewMessage' | 'reply' | 'cancel';
+const ACTIONS: MessageCardAction[] = ['viewMessage', 'reply', 'cancel'];
 
-export function messageActionAt(message: BeeperMessage, index: number): MessageCardAction {
-  const actions: MessageCardAction[] = imageAttachmentFor(message) ? ['viewImage', 'reply', 'cancel'] : ['reply', 'cancel'];
-  return actions[Math.max(0, Math.min(index, actions.length - 1))];
+export function messageActionAt(_message: BeeperMessage, index: number): MessageCardAction {
+  return ACTIONS[Math.max(0, Math.min(index, ACTIONS.length - 1))];
 }
 
-export function buildMessageActionCardPage(chat: BeeperChat, message: BeeperMessage, cursor = 0, now = ''): PageContract {
-  const hasImage = Boolean(imageAttachmentFor(message));
-  const labels = hasImage ? ['View image', 'Reply', 'Cancel'] : ['Reply', 'Cancel'];
+export function buildMessageActionCardPage(chat: BeeperChat, _message: BeeperMessage, cursor = 0, now = ''): PageContract {
+  const labels = ['View message', 'Reply', 'Cancel'];
   const selected = Math.max(0, Math.min(cursor, labels.length - 1));
   const content = labels.map((label, index) => `${index === selected ? '▶' : ' '} ${label}`).join('\n');
   const menuObject = new MenuContainerProperty({ menuItems: [
-    ...(hasImage ? [new MenuItemProperty({ itemName: 'View image', itemID: MENU_VIEW_IMAGE })] : []),
+    new MenuItemProperty({ itemName: 'View message', itemID: MENU_VIEW_MESSAGE }),
     new MenuItemProperty({ itemName: 'Reply', itemID: MENU_REPLY }),
     new MenuItemProperty({ itemName: 'Cancel', itemID: MENU_CANCEL }),
   ] });

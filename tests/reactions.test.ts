@@ -32,7 +32,7 @@ describe('message reactions', () => {
     assertPageContract(focused.page);
     expect((browse.page.imageObject ?? []).length).toBeLessThanOrEqual(4);
     expect((focused.page.imageObject ?? []).length).toBeLessThanOrEqual(4);
-    expect(browse.imageJobs.some(job => job.containerName === 'reactions')).toBe(true);
+    expect(browse.imageJobs.some(job => job.containerName === 'react0')).toBe(true);
     expect(focused.imageJobs.some(job => job.containerName === 'reactions')).toBe(true);
   });
 });

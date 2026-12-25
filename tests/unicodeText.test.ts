@@ -2,11 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { needsUnicodeRaster, renderUnicodeImage } from '../src/glasses/unicodeText';
 
 describe('Unicode raster detection and caching', () => {
-  it('uses native text for supported Latin and raster for Japanese and emoji', () => {
+  it('uses native text wherever the firmware font has the glyphs', () => {
     expect(needsUnicodeRaster('Hello Olá')).toBe(false);
-    expect(needsUnicodeRaster('Ą ą')).toBe(true);
-    expect(needsUnicodeRaster('日本語のグループ')).toBe(true);
+    expect(needsUnicodeRaster('Ą ą Tiếng Việt')).toBe(false);
+    expect(needsUnicodeRaster('日本語のグループ')).toBe(false);
+    expect(needsUnicodeRaster('Привет Ωμέγα 한국어')).toBe(false);
     expect(needsUnicodeRaster('Rocket 🚀')).toBe(true);
+    expect(needsUnicodeRaster('مرحبا')).toBe(true);
     expect(needsUnicodeRaster('ᴀʀᴄ small caps')).toBe(true);
   });
 

@@ -1,4 +1,7 @@
-import { ImageContainerProperty } from '@evenrealities/even_hub_sdk';
+import { ImageContainerProperty, TextContainerProperty } from '@evenrealities/even_hub_sdk';
+import { getTextWidth } from '@evenrealities/pretext';
+import { glassContent } from './glassText';
+import { iconPart } from './mediaParts';
 import { needsUnicodeRaster, renderUnicodeImage } from './unicodeText';
 import { renderVoiceFooter } from './voiceFooter';
 import type { ImageJob } from './imageJobs';
@@ -50,6 +53,25 @@ export function voiceFooterPart(levels: number[] = [], recording = false): Image
       containerID: 30, containerName: 'voice-ftr', cacheKey: `${recording ? 1 : 0}:${levels.join(',')}`,
       load: () => renderVoiceFooter({ levels, recording }),
     },
+  };
+}
+
+export const COMPOSER_IDLE = 'Tap to start recording';
+const MIC_INDENT = ' '.repeat(Math.ceil(30 / (getTextWidth(' ') || 5)));
+
+/**
+ * The footer typebox: one closed frame with the mic drawn inside its left
+ * edge. Only the text changes while listening, so updates stay in place.
+ */
+export function composerParts(recording = false): { mic: ImagePart; input(text?: string): TextContainerProperty } {
+  return {
+    mic: iconPart(recording ? 'micLive' : 'mic', 30, 'mic', 12, 256),
+    input: (text?: string) => new TextContainerProperty({
+      containerID: 11, containerName: 'input', xPosition: 2, yPosition: 250, width: 572, height: 37,
+      paddingLength: 3, borderWidth: 1, borderColor: 6, borderRadius: 8,
+      content: glassContent(`${MIC_INDENT}${text || COMPOSER_IDLE}`), textColor: 4,
+      isEventCapture: 1, zOrderIndex: 11,
+    }),
   };
 }
 

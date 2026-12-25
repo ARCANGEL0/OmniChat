@@ -24,9 +24,12 @@ export interface AppState {
   drafts: Record<string, string>;
   replyTargets: Record<string, ReplyTarget>;
   history: Record<string, { cursor?: string; hasMore: boolean }>;
+  loads: Record<string, LoadState>;
 }
 
-const initialState = (): AppState => ({ route: { name: 'networks' }, chats: {}, messages: {}, requests: {}, archive: {}, drafts: {}, replyTargets: {}, history: {} });
+export type LoadState = 'loading' | 'ready' | 'error';
+
+const initialState = (): AppState => ({ route: { name: 'networks' }, chats: {}, messages: {}, requests: {}, archive: {}, drafts: {}, replyTargets: {}, history: {}, loads: {} });
 const chatKey = (accountID: string, archived: boolean) => JSON.stringify([accountID, archived]);
 const messageKey = (accountID: string, chatID: string) => JSON.stringify([accountID, chatID]);
 const recentFirst = (a: BeeperChat, b: BeeperChat) => String(b.lastActivity ?? '').localeCompare(String(a.lastActivity ?? ''));
@@ -194,8 +197,26 @@ export class AppStore {
 
   beginRequest(scope: string): number {
     const generation = (this.state.requests[scope] ?? 0) + 1;
-    this.state = { ...this.state, requests: { ...this.state.requests, [scope]: generation } };
+    const previous = this.state.loads[scope];
+    // A refresh of loaded data stays "ready": no spinner on every poll.
+    const loads = previous === 'ready' || previous === 'loading' ? this.state.loads : { ...this.state.loads, [scope]: 'loading' as const };
+    this.state = { ...this.state, requests: { ...this.state.requests, [scope]: generation }, loads };
+    if (previous !== loads[scope]) this.emit();
     return generation;
+  }
+
+  /** Record how the latest request for a scope ended; stale generations are ignored. */
+  finishRequest(scope: string, generation: number, ok: boolean): void {
+    if (!this.isLatestRequest(scope, generation)) return;
+    const next: LoadState = ok ? 'ready' : this.state.loads[scope] === 'ready' ? 'ready' : 'error';
+    if (this.state.loads[scope] === next) return;
+    this.state = { ...this.state, loads: { ...this.state.loads, [scope]: next } };
+    this.emit();
+  }
+
+  /** Undefined until a request for the scope has started. */
+  loadStateFor(scope: string): LoadState | undefined {
+    return this.state.loads[scope];
   }
 
   isLatestRequest(scope: string, generation: number): boolean {

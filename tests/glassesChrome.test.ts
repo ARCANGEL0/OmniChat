@@ -22,20 +22,25 @@ describe('G2 Unicode chrome and structured lists', () => {
     expect(imageJobSignature(first.imageJobs)).not.toBe(imageJobSignature(second.imageJobs));
   });
 
-  it('adds a clock and mic/cava footer without duplicate page counters', () => {
-    const plan = buildConversationRenderPlan(chat, [message], { now: '12:34', recording: true, voiceLevels: [0, 3, 7] });
-    assertPageContract(plan.page);
-    expect(plan.page.textObject.find(item => item.containerName === 'topbar')?.content).toContain('12:34');
-    expect(plan.page.textObject.find(item => item.containerName === 'input')?.width).toBe(572);
-    const footer = plan.page.imageObject?.find(item => item.containerName === 'voice-ftr');
-    expect((footer?.xPosition ?? 0) + (footer?.width ?? 0)).toBeLessThanOrEqual(574);
-    expect((plan.page.imageObject ?? []).length).toBeLessThanOrEqual(4);
-    const changed = buildConversationRenderPlan(chat, [message], { now: '12:34', recording: true, voiceLevels: [0, 7, 3] });
-    expect(imageJobSignature(plan.imageJobs)).not.toBe(imageJobSignature(changed.imageJobs));
+  it('puts the clock in the topbar and the mic inside a closed typebox', () => {
+    const idle = buildConversationRenderPlan(chat, [message], { now: '12:34' });
+    assertPageContract(idle.page);
+    expect(idle.page.textObject.find(item => item.containerName === 'topbar')?.content).toContain('12:34');
+    const input = idle.page.textObject.find(item => item.containerName === 'input')!;
+    expect(input.content).toContain('Tap to start recording');
+    const mic = idle.page.imageObject?.find(item => item.containerName === 'mic')!;
+    expect(mic.xPosition!).toBeGreaterThan(input.xPosition! + 1);
+    expect(mic.yPosition! + mic.height!).toBeLessThan(input.yPosition! + input.height!);
+    // Inner height holds one 27px line, so the firmware draws no scroll bar.
+    expect(input.height! - 2 * (input.paddingLength! + input.borderWidth!)).toBeGreaterThanOrEqual(27);
+    const live = buildConversationRenderPlan(chat, [message], { now: '12:34', recording: true, composer: 'Listening   00:07   ▂▃▅' });
+    expect(live.page.textObject.find(item => item.containerName === 'input')?.content).toContain('Listening   00:07');
+    expect(live.imageJobs.find(job => job.containerName === 'mic')?.cacheKey).toBe('icon:micLive');
+    expect(idle.imageJobs.find(job => job.containerName === 'mic')?.cacheKey).toBe('icon:mic');
   });
 
   it('keeps focused Unicode text, header, and footer within four images', () => {
-    const plan = buildFocusedMessagePage(chat, message, { now: '12:34', recording: true, voiceLevels: [1, 2, 3] });
+    const plan = buildFocusedMessagePage(chat, message, { now: '12:34', recording: true });
     assertPageContract(plan.page);
     expect((plan.page.imageObject ?? []).length).toBeLessThanOrEqual(4);
     expect(plan.page.textObject.find(item => item.containerName === 'clock')?.content).toBe('12:34');

@@ -52,8 +52,16 @@ describe('glasses page contracts', () => {
     const outgoing = page.textObject.find(item => item.containerName === 'bub1');
     expect(incoming?.content).toBe('On my way');
     expect(outgoing?.content).toBe('See you at six');
-    expect(incoming?.xPosition).toBeLessThan(outgoing?.xPosition ?? 0);
-    expect(incoming?.borderRadius).toBe(6);
+    expect(incoming?.xPosition).toBe(0);
+    expect((outgoing?.xPosition ?? 0) + (outgoing?.width ?? 0)).toBeGreaterThan(570);
+    // Bubbles are sized to their text, not a fixed column.
+    expect(incoming?.width).toBeLessThan(200);
+    expect(incoming?.borderRadius).toBe(8);
+    // Received: <bubble><time>. Sent: <time><bubble>.
+    const inTime = page.textObject.find(item => item.containerName === 'time0')!;
+    const outTime = page.textObject.find(item => item.containerName === 'time1')!;
+    expect(inTime.xPosition).toBeGreaterThan((incoming?.xPosition ?? 0) + (incoming?.width ?? 0));
+    expect(outTime.xPosition! + outTime.width!).toBeLessThanOrEqual(outgoing?.xPosition ?? 0);
   });
 
   it('marks the selected message in text and closes the input frame', () => {

@@ -8,6 +8,7 @@ export const MENU_ARCHIVE = 102;
 export const MENU_REPLY = 103;
 export const MENU_CLOSE_FOCUS = 104;
 export const MENU_VIEW_IMAGE = 105;
+export const MENU_VIEW_MESSAGE = 106;
 export const MENU_SEND_AUDIO = 200;
 export const MENU_TRANSCRIBE = 201;
 export const MENU_CANCEL = 202;
@@ -32,6 +33,8 @@ export function menuFor(route: Route, state: { archived?: boolean } = {}): MenuC
     item(route.archived ? 'Show active' : 'Show archived', MENU_TOGGLE_ARCHIVE),
   ] });
   return new MenuContainerProperty({ menuItems: [
+    item('View message', MENU_VIEW_MESSAGE),
+    item('Reply', MENU_REPLY),
     item('Change app', MENU_CHANGE_APP),
     item(state.archived ? 'Unarchive' : 'Archive', MENU_ARCHIVE),
   ] });

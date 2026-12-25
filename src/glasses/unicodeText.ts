@@ -1,3 +1,4 @@
+import { nativeGlyph } from './glassText';
 import notoJapaneseUrl from '@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-400-normal.woff2?url';
 
 if (typeof FontFace !== 'undefined' && typeof document !== 'undefined' && document.fonts) {
@@ -17,13 +18,12 @@ export interface UnicodeImageRequest {
 
 export type UnicodeRenderer = (request: UnicodeImageRequest) => Promise<Uint8Array>;
 const cache = new Map<string, Promise<Uint8Array>>();
-const MISSING_LATIN1 = new Set([0xa8, 0xaf, 0xb4, 0xb5, 0xb8]);
-
 /** True when the firmware's native font cannot show the original text. */
 export function needsUnicodeRaster(text: string): boolean {
-  for (const char of text) {
+  for (const char of text.normalize('NFC')) {
     const code = char.codePointAt(0) ?? 0;
-    if (code > 0xff || MISSING_LATIN1.has(code)) return true;
+    if (code === 0x0a || code === 0x20) continue;
+    if (!nativeGlyph(code)) return true;
   }
   return false;
 }
