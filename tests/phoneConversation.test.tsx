@@ -45,7 +45,19 @@ describe('phone conversations', () => {
   it('does not expose executable attachment URLs', () => {
     const malicious = { ...message(false), attachments: [{ id: 'file', type: 'application/pdf', url: 'javascript:alert(1)', filename: 'Report' }] };
     render(<MessageBubble message={malicious} showSender={false} />);
-    expect(screen.getByText('Report')).not.toHaveAttribute('href');
+    expect(screen.getByText('Report').closest('[href]')).toBeNull();
+  });
+
+  it('renders img-typed attachments inline once they load', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(new Blob(['png'], { type: 'image/png' })));
+    vi.stubGlobal('fetch', fetchMock);
+    const createObjectURL = vi.fn(() => 'blob:fixture-image');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL }));
+    const photo = { ...message(false, ''), type: 'IMAGE' as const, attachments: [{ id: 'img-typed', type: 'img', srcURL: 'mxc://server/img-typed', fileName: 'beach.jpg' }] };
+    render(<MessageBubble message={photo} showSender={false} beeperConfig={{ baseUrl: 'https://beeper.test', token: 'token' }} />);
+    expect(await screen.findByRole('img', { name: 'beach.jpg' })).toHaveAttribute('src', 'blob:fixture-image');
+    expect(fetchMock).toHaveBeenCalledWith('https://beeper.test/v1/assets/serve?url=mxc%3A%2F%2Fserver%2Fimg-typed', { headers: { Authorization: 'Bearer token' } });
+    vi.unstubAllGlobals();
   });
 
   it('does not carry a draft into a different account or chat', () => {

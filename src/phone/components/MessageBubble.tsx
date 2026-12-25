@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatMessageText, type BeeperMessage, type BeeperAttachment } from '../../services/beeperClient';
 import { reactionSummary } from '../../glasses/reactions';
 
@@ -20,7 +20,19 @@ function resolveBeeperAssetUrl(raw: string | undefined, baseUrl: string): string
   return raw;
 }
 
+const NO_ATTACHMENTS: BeeperAttachment[] = [];
 const mediaCache = new Map<string, string>(); // resolved URL -> object URL
+
+/** Only web and blob URLs may become links or media sources; never javascript: and friends. */
+function safeHref(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:', 'blob:'].includes(url.protocol) ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 async function fetchMediaAsObjectUrl(url: string, token?: string): Promise<string | undefined> {
   if (mediaCache.has(url)) return mediaCache.get(url);
@@ -39,8 +51,8 @@ async function fetchMediaAsObjectUrl(url: string, token?: string): Promise<strin
 }
 
 function isImageAttachment(attachment: BeeperAttachment): boolean {
-  const mime = (attachment.mimeType || attachment.type || '').toLowerCase()
-  return mime.startsWith('image/') || attachment.isGif || mime.includes('image') || mime === 'm.image'
+  const mime = (attachment.mimeType || attachment.type || '').toLowerCase();
+  return mime.startsWith('image/') || mime.includes('image') || attachment.type?.toLowerCase() === 'img' || Boolean(attachment.isGif);
 }
 
 function isAudioAttachment(attachment: BeeperAttachment, message: BeeperMessage): boolean {
@@ -50,27 +62,30 @@ function isAudioAttachment(attachment: BeeperAttachment, message: BeeperMessage)
 
 export function MessageBubble({ message, showSender, beeperConfig }: MessageBubbleProps) {
   const direction = message.isSender ? 'outgoing' : 'incoming';
-  const attachments = message.attachments ?? [];
+  const attachments = message.attachments ?? NO_ATTACHMENTS;
   const reactions = reactionSummary(message);
-  const [mediaUrls, setMediaUrls] = useState<Map<string, string>>(new Map());
-
-  const fetchMedia = useCallback(async () => {
-    const next = new Map(mediaUrls);
-    for (const attachment of attachments) {
-      const key = attachment.id ?? `attachment-${attachments.indexOf(attachment)}`;
-      if (next.has(key)) continue;
-      const raw = attachment.srcURL || attachment.url || '';
-      const url = resolveBeeperAssetUrl(raw, beeperConfig?.baseUrl ?? '');
-      if (!url) continue;
-      const objectUrl = await fetchMediaAsObjectUrl(url, beeperConfig?.token);
-      if (objectUrl) next.set(key, objectUrl);
-    }
-    setMediaUrls(next);
-  }, [attachments, beeperConfig]);
+  const [mediaUrls, setMediaUrls] = useState<Map<string, string>>(() => new Map());
+  const baseUrl = beeperConfig?.baseUrl ?? '';
+  const token = beeperConfig?.token;
 
   useEffect(() => {
-    void fetchMedia();
-  }, [fetchMedia]);
+    let cancelled = false;
+    void (async () => {
+      const loaded = new Map<string, string>();
+      for (const [index, attachment] of attachments.entries()) {
+        const url = resolveBeeperAssetUrl(attachment.srcURL || attachment.url, baseUrl);
+        if (!url || !safeHref(url)) continue;
+        const objectUrl = await fetchMediaAsObjectUrl(url, token);
+        if (objectUrl) loaded.set(attachment.id ?? `attachment-${index}`, objectUrl);
+      }
+      if (cancelled || !loaded.size) return;
+      setMediaUrls(previous => {
+        if ([...loaded].every(([key, value]) => previous.get(key) === value)) return previous;
+        return new Map([...previous, ...loaded]);
+      });
+    })();
+    return () => { cancelled = true; };
+  }, [attachments, baseUrl, token]);
 
   return (
     <article className={`message-line ${direction}`} data-testid={`message-${direction}`} data-direction={direction}>
@@ -80,11 +95,11 @@ export function MessageBubble({ message, showSender, beeperConfig }: MessageBubb
         {attachments.map((attachment, index) => {
           const mime = (attachment.mimeType || attachment.type || '').toLowerCase();
           const raw = attachment.srcURL || attachment.url || '';
-          const url = resolveBeeperAssetUrl(raw, beeperConfig?.baseUrl ?? '');
+          const url = safeHref(resolveBeeperAssetUrl(raw, baseUrl));
           const key = attachment.id ?? `attachment-${index}`;
           const objectUrl = mediaUrls.get(key);
           const name = attachment.filename || attachment.fileName || 'attachment';
-          const size = attachment.size ? ` • ${(attachment.size / 1024).toFixed(1)} KB` : '';
+          const size = attachment.fileSize ? ` • ${(attachment.fileSize / 1024).toFixed(1)} KB` : '';
 
           if (isImageAttachment(attachment) && objectUrl) {
             return (
@@ -120,7 +135,7 @@ export function MessageBubble({ message, showSender, beeperConfig }: MessageBubb
               </div>
             );
           }
-          return <a key={key} className="attachment-link" href={raw} target="_blank" rel="noreferrer">{name}</a>;
+          return <span key={key} className="attachment-link">{name}</span>;
         })}
         {!message.text && !attachments.length && message.type !== 'TEXT' && <p className="message-system">{message.type.toLowerCase()} update</p>}
         {reactions.length > 0 && <span className="message-reactions" aria-label="Message reactions">
