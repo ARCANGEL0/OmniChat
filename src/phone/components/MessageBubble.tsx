@@ -39,8 +39,8 @@ async function fetchMediaAsObjectUrl(url: string, token?: string): Promise<strin
 }
 
 function isImageAttachment(attachment: BeeperAttachment): boolean {
-  const mime = (attachment.mimeType || attachment.type || '').toLowerCase();
-  return mime.startsWith('image/') || attachment.isGif || mime.includes('image');
+  const mime = (attachment.mimeType || attachment.type || '').toLowerCase()
+  return mime.startsWith('image/') || attachment.isGif || mime.includes('image') || mime === 'm.image'
 }
 
 function isAudioAttachment(attachment: BeeperAttachment, message: BeeperMessage): boolean {
@@ -76,7 +76,7 @@ export function MessageBubble({ message, showSender, beeperConfig }: MessageBubb
     <article className={`message-line ${direction}`} data-testid={`message-${direction}`} data-direction={direction}>
       <div className="message-bubble">
         {showSender && !message.isSender && <span className="message-sender">{message.senderName}</span>}
-        {message.text && <p>{formatMessageText(message)}</p>}
+        <>{renderMessageText(message)}</>
         {attachments.map((attachment, index) => {
           const mime = (attachment.mimeType || attachment.type || '').toLowerCase();
           const raw = attachment.srcURL || attachment.url || '';
@@ -130,6 +130,13 @@ export function MessageBubble({ message, showSender, beeperConfig }: MessageBubb
       </div>
     </article>
   );
+}
+
+function renderMessageText(message: BeeperMessage): JSX.Element | null {
+  if (!message.text) return null
+  const rendered = formatMessageText(message)
+  if (rendered === "[media]" || rendered.trim().length === 0) return null
+  return <p>{rendered}</p>
 }
 
 function formatTime(value: string): string {
