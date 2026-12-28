@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "omnichat-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+  },
+  // Workers Free can only run SQLite-backed Durable Objects.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "vars": {
+    // The app links to /get so its bundle names no other domain.
+    "BRIDGE_DOWNLOAD_URL": "https://github.com/ARCANGEL0/OmniChat/releases/latest"
+  },
+  "observability": { "enabled": true }
+}
