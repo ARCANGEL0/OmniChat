@@ -56,7 +56,9 @@ describe('phone conversations', () => {
     const photo = { ...message(false, ''), type: 'IMAGE' as const, attachments: [{ id: 'img-typed', type: 'img', srcURL: 'mxc://server/img-typed', fileName: 'beach.jpg' }] };
     render(<MessageBubble message={photo} showSender={false} beeperConfig={{ baseUrl: 'https://beeper.test', token: 'token' }} />);
     expect(await screen.findByRole('img', { name: 'beach.jpg' })).toHaveAttribute('src', 'blob:fixture-image');
-    expect(fetchMock).toHaveBeenCalledWith('https://beeper.test/v1/assets/serve?url=mxc%3A%2F%2Fserver%2Fimg-typed', { headers: { Authorization: 'Bearer token' } });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://beeper.test/v1/assets/serve?url=mxc%3A%2F%2Fserver%2Fimg-typed');
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer token');
     vi.unstubAllGlobals();
   });
 

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { resolveBeeperAssetUrl } from '../glasses/messageMedia';
+import { beeperFetch, type BeeperEndpoint } from '../services/beeperTransport';
 
-export type BeeperConfig = { baseUrl: string; token: string } | null | undefined;
+export type BeeperConfig = BeeperEndpoint | null | undefined;
 
 /** Only web and blob URLs may become links or media sources; never javascript: and friends. */
 export function safeHref(value: string | undefined): string | undefined {
@@ -22,12 +23,11 @@ export function assetUrl(raw: string | undefined, config: BeeperConfig): string 
 
 const objectUrls = new Map<string, Promise<string | undefined>>();
 
-/** Download once per session with the token (same origin only) and hand back a blob: URL. */
+/** Download once per session through the Beeper connection and hand back a blob: URL. */
 export function fetchObjectUrl(url: string, config: BeeperConfig): Promise<string | undefined> {
   const cached = objectUrls.get(url);
   if (cached) return cached;
-  const sameOrigin = config ? new URL(url).origin === new URL(config.baseUrl).origin : false;
-  const pending = fetch(url, { headers: sameOrigin && config ? { Authorization: `Bearer ${config.token}` } : {} })
+  const pending = (config ? beeperFetch(config, url) : fetch(url))
     .then(async response => response.ok ? URL.createObjectURL(await response.blob()) : undefined)
     .catch(() => undefined);
   objectUrls.set(url, pending);

@@ -1,0 +1,26 @@
+/** How the app reaches Beeper Desktop: straight over HTTP, through the relay and Bridge, or the built-in demo. */
+export interface BeeperTransport {
+  /** `path` is everything after the server root, like `/v1/chats?limit=20`. */
+  request(path: string, init?: RequestInit): Promise<Response>;
+}
+
+export interface BeeperEndpoint {
+  baseUrl: string;
+  token: string;
+  transport?: BeeperTransport;
+}
+
+/**
+ * Fetches a URL on the Beeper server the way the current connection needs. With a transport,
+ * the path goes through it and the Bridge adds the token on the computer. Without one, the
+ * token is added only for the server's own origin, never for a third-party URL.
+ */
+export function beeperFetch(config: BeeperEndpoint, url: string, init: RequestInit = {}, fetchImpl: typeof fetch = fetch): Promise<Response> {
+  const root = config.baseUrl.replace(/\/v1\/?$/, '').replace(/\/$/, '');
+  if (config.transport && url.startsWith(`${root}/`)) return config.transport.request(url.slice(root.length), init);
+  const sameOrigin = new URL(url, globalThis.location?.href).origin === new URL(root).origin;
+  if (!sameOrigin || config.transport) return fetchImpl(url, init);
+  const headers = new Headers(init.headers);
+  headers.set('Authorization', `Bearer ${config.token}`);
+  return fetchImpl(url, { ...init, headers });
+}

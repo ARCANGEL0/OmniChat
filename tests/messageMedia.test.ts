@@ -24,7 +24,7 @@ describe('real Beeper asset URLs', () => {
     expect(await loadMessageImage(attachment, config, fetchMock)).toBe(bitmap);
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toContain('/v1/assets/serve?url=mxc%3A%2F%2Fserver%2Fimage');
-    expect(init.headers.Authorization).toBe('Bearer secret');
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer secret');
   });
 
   it('uses chat or non-self participant avatar metadata', () => {

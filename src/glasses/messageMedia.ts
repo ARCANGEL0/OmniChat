@@ -1,4 +1,5 @@
 import type { BeeperAttachment, BeeperChat, BeeperMessage } from '../services/beeperClient';
+import { beeperFetch, type BeeperEndpoint } from '../services/beeperTransport';
 
 export function imageAttachmentFor(message: BeeperMessage): BeeperAttachment | undefined {
   return message.attachments?.find(attachment =>
@@ -24,20 +25,19 @@ export function avatarUrlForChat(chat: BeeperChat): string | undefined {
 
 export async function loadAssetBitmap(
   raw: string,
-  config: { baseUrl: string; token: string },
+  config: BeeperEndpoint,
   fetchImpl: typeof fetch = fetch,
 ): Promise<ImageBitmap> {
   const url = new URL(resolveBeeperAssetUrl(raw, config.baseUrl));
   if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Unsupported image URL');
-  const sameOrigin = url.origin === new URL(config.baseUrl).origin;
-  const response = await fetchImpl(url, { headers: sameOrigin ? { Authorization: `Bearer ${config.token}` } : undefined });
+  const response = await beeperFetch(config, url.toString(), {}, fetchImpl);
   if (!response.ok) throw new Error(`Image download failed (${response.status})`);
   return createImageBitmap(await response.blob());
 }
 
 export async function loadMessageImage(
   attachment: BeeperAttachment,
-  config: { baseUrl: string; token: string },
+  config: BeeperEndpoint,
   fetchImpl: typeof fetch = fetch,
 ): Promise<ImageBitmap> {
   const raw = attachment.srcURL || attachment.url || attachment.thumbnailUrl;
