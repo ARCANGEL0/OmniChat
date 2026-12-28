@@ -19,7 +19,8 @@ const chat: BeeperChat = {
 describe('phone setup and account navigation', () => {
   it('starts with blank arbitrary-user fields and reports connection failure safely', async () => {
     const onConnect = vi.fn().mockRejectedValue(new Error('Could not reach the configured server'));
-    render(<SetupScreen onConnect={onConnect} />);
+    render(<SetupScreen onPair={vi.fn()} onDemo={vi.fn()} direct={{ onConnect }} />);
+    fireEvent.click(screen.getByRole('button', { name: /connect to a beeper server directly/i }));
     expect(screen.getByLabelText(/beeper server url/i)).toHaveValue('');
     expect(screen.getByLabelText('API token', { selector: 'input' })).toHaveValue('');
 

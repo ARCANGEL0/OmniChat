@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { appStore } from '../state/appStore';
 import { loadPersistedRoute, savePersistedRoute } from '../state/persistence';
-import { BeeperClient, type BeeperAccount, type BeeperChat } from '../services/beeperClient';
+import { BeeperClient, type BeeperAccount, type BeeperChat, type BeeperConfig } from '../services/beeperClient';
 import { getConfig, updateConfig, type SpeechApiConfig } from '../services';
 import type { SpeechProviderId } from '../services/speech';
 import { SetupScreen } from './screens/SetupScreen';
@@ -17,19 +17,25 @@ import { connectionErrorMessage } from '../services/connection';
 import { startBeeperPolling } from '../services/polling';
 import type { RewriteApiConfig } from '../services';
 import type { AISettings } from '../services/ai';
+import { connectionStatus, type Connection } from './connectionStatus';
 
 interface PhoneAppProps {
   isLoading: boolean;
   isAuthenticated: boolean;
   accounts: BeeperAccount[];
   chats: BeeperChat[];
-  apiConfig: { baseUrl: string; token: string } | null;
+  apiConfig: BeeperConfig | null;
   savedApiConfig?: { baseUrl: string; token: string } | null;
   speechConfig: SpeechApiConfig | null;
   rewriteConfig?: RewriteApiConfig | null;
   onSaveRewrite?(config: RewriteApiConfig): Promise<void>;
   onTestRewrite?(config: AISettings): Promise<number>;
   startupError?: string;
+  connection?: Connection;
+  /** Private builds: offer the direct server form on the setup screen. */
+  directConnect?: boolean;
+  onPair?(code: string): Promise<void>;
+  onDemo?(): Promise<void>;
   onConnect(baseUrl: string, token: string): Promise<boolean>;
   onLogout(): Promise<void>;
   onSaveSpeech(baseUrl: string, token: string, model: string, provider: SpeechProviderId, language: string): Promise<void>;
@@ -151,10 +157,23 @@ export function PhoneApp(props: PhoneAppProps) {
   // One splash element in the same tree position in every branch, so it fades out instead of remounting.
   const overlay = splash.visible ? <SplashScreen leaving={!props.isLoading} /> : null;
   if (props.isLoading) return <>{null}{overlay}</>;
-  if (!props.isAuthenticated) return <><SetupScreen initialError={props.startupError} initialConfig={props.savedApiConfig} onConnect={async (url, token) => {
-    const connected = await props.onConnect(url, token);
-    if (!connected) throw new Error('Could not connect. Check the URL, token, and network access.');
-  }} />{overlay}</>;
+  const connection = props.connection ?? { mode: 'none' };
+  if (!props.isAuthenticated) {
+    // Paired, but the computer hasn't answered yet: no point asking to pair again.
+    if (connection.mode === 'relay' && connection.relay !== 'unpaired') {
+      return <><StatusView title="Waiting for your computer" message={props.startupError || 'Open OmniChat Bridge on the computer that runs Beeper Desktop.'}
+        action={{ label: 'Unpair this phone', onClick: () => { void props.onLogout(); } }} />{overlay}</>;
+    }
+    const direct = props.directConnect || props.savedApiConfig ? {
+      initialConfig: props.savedApiConfig,
+      onConnect: async (url: string, token: string) => {
+        const connected = await props.onConnect(url, token);
+        if (!connected) throw new Error('Could not connect. Check the URL, token, and network access.');
+      },
+    } : undefined;
+    return <><SetupScreen initialError={props.startupError} direct={direct}
+      onPair={props.onPair ?? (async () => undefined)} onDemo={props.onDemo ?? (async () => undefined)} />{overlay}</>;
+  }
 
   const handleTabChange = (tab: 'networks' | 'settings') => {
     setActiveTab(tab);
@@ -165,7 +184,7 @@ export function PhoneApp(props: PhoneAppProps) {
     if (activeTab === 'settings') {
       return <SpeechSettingsScreen config={props.speechConfig} onSave={props.onSaveSpeech}
         rewriteConfig={props.rewriteConfig} onSaveRewrite={props.onSaveRewrite} onTestRewrite={props.onTestRewrite}
-        apiConfig={props.apiConfig} onLogout={() => { void props.onLogout(); }} version={appVersion} />;
+        apiConfig={props.apiConfig} connection={connection} onLogout={() => { void props.onLogout(); }} version={appVersion} />;
     }
 
     if (route.name === 'networks') {
@@ -224,9 +243,13 @@ export function PhoneApp(props: PhoneAppProps) {
   })();
 
   const immersive = activeTab === 'networks' && route.name === 'conversation';
+  const notice = connectionStatus(connection).notice;
   return <>
     <div className={`phone-layout${immersive ? ' immersive' : ''}`}>
-      <div className="phone-content">{content}</div>
+      <div className="phone-content">
+        {notice && <p className="inline-error" role="alert">{notice}</p>}
+        {content}
+      </div>
       {!immersive && <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />}
     </div>
     {overlay}

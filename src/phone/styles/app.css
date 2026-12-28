@@ -33,6 +33,8 @@
 .empty-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: var(--radius-full); background: var(--surface-raised); color: var(--muted); margin-bottom: var(--space-2); }
 .empty-icon svg { width: 24px; height: 24px; }
 .inline-error { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); background: var(--danger-soft); color: var(--danger); border-radius: var(--radius-md); font-size: var(--text-label); }
+/* The connection notice sits above a screen, so it takes the screen's safe-area top and side margins. */
+.phone-content > .inline-error:first-child { margin: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-5) 0; }
 .form-error { color: var(--danger); font-size: var(--text-label); margin: 0; }
 
 /* Skeleton placeholders while data loads */
@@ -79,6 +81,7 @@
 .setup-steps strong { color: var(--ink); }
 .setup-steps img { grid-column: 2; width: 100%; border-radius: var(--radius-md); border: 1px solid var(--line); margin-top: var(--space-2); }
 .setup-footnote { color: var(--muted); font-size: var(--text-caption); margin: 0; }
+.setup-address { display: block; width: 100%; margin: var(--space-2) 0 var(--space-1); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink); font: 600 var(--text-caption)/var(--leading-body) ui-monospace, 'SF Mono', Menlo, monospace; resize: none; overflow: hidden; white-space: nowrap; }
 .setup-footnote strong { color: var(--ink); }
 
 /* Settings */
@@ -88,6 +91,9 @@
 .settings-group > header p { color: var(--muted); font-size: var(--text-label); margin: var(--space-1) 0 0; }
 .connection-row { display: flex; align-items: center; gap: var(--space-3); }
 .connection-row .status-dot { width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--success); flex-shrink: 0; }
+.connection-row .status-dot.waiting { background: var(--accent); }
+.connection-row .status-dot.offline { background: var(--danger); }
+.connection-row span:not(.status-dot) { color: var(--ink); font-size: var(--text-label); }
 .connection-row code { color: var(--muted); font-size: var(--text-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .about-list { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); font-size: var(--text-label); }
 .about-list dt { color: var(--muted); }

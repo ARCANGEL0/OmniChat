@@ -4,6 +4,7 @@ import { RewriteSettingsSection } from '../components/RewriteSettingsSection';
 import type { RewriteApiConfig } from '../../services';
 import type { AISettings } from '../../services/ai';
 import { SPEECH_PROVIDERS, testProvider, type SpeechProviderId, type SpeechSettings } from '../../services/speech';
+import { connectionStatus, type Connection } from '../connectionStatus';
 
 interface SpeechSettingsScreenProps {
   config: SpeechApiConfig | null;
@@ -12,12 +13,13 @@ interface SpeechSettingsScreenProps {
   onSaveRewrite?(config: RewriteApiConfig): Promise<void>;
   onTestRewrite?(config: AISettings): Promise<number>;
   apiConfig?: { baseUrl: string; token: string } | null;
+  connection?: Connection;
   onLogout?(): void;
   version?: string;
 }
 
 /** Settings: connection, speech to text, AI rewrite and about, as grouped cards. */
-export function SpeechSettingsScreen({ config, onSave, rewriteConfig = null, onSaveRewrite, onTestRewrite, apiConfig, onLogout, version }: SpeechSettingsScreenProps) {
+export function SpeechSettingsScreen({ config, onSave, rewriteConfig = null, onSaveRewrite, onTestRewrite, apiConfig, connection = { mode: 'direct' }, onLogout, version }: SpeechSettingsScreenProps) {
   const initialProvider = config?.provider ?? 'openai';
   const initialPreset = SPEECH_PROVIDERS.find(provider => provider.id === initialProvider) ?? SPEECH_PROVIDERS[0];
   const [provider, setProvider] = useState<SpeechProviderId>(initialProvider);
@@ -46,11 +48,7 @@ export function SpeechSettingsScreen({ config, onSave, rewriteConfig = null, onS
   return (
     <main className="screen">
       <header className="screen-header"><h1>Settings</h1></header>
-      {apiConfig && <section className="settings-group" aria-labelledby="connection-title">
-        <header><h2 id="connection-title">Connection</h2><p>The Beeper Desktop server this phone talks to.</p></header>
-        <div className="connection-row"><span className="status-dot" aria-hidden="true" /><code>{hostOf(apiConfig.baseUrl)}</code></div>
-        {onLogout && <div className="form-actions"><button type="button" className="danger-button" onClick={onLogout}>Disconnect</button></div>}
-      </section>}
+      {apiConfig && <ConnectionCard apiConfig={apiConfig} connection={connection} onLogout={onLogout} />}
       <section className="settings-group" aria-labelledby="speech-title">
       <header><h2 id="speech-title">Speech to text</h2><p>Choose who transcribes your recordings. Your audio goes only to the provider or custom endpoint you select.</p></header>
       <form className="setup-form" onSubmit={save}>
@@ -100,4 +98,24 @@ export function SpeechSettingsScreen({ config, onSave, rewriteConfig = null, onS
 
 function hostOf(url: string): string {
   try { return new URL(url).host; } catch { return url; }
+}
+
+function ConnectionCard({ apiConfig, connection, onLogout }: { apiConfig: { baseUrl: string }; connection: Connection; onLogout?(): void }) {
+  const status = connectionStatus(connection);
+  const copy = {
+    relay: { about: 'Paired with OmniChat Bridge on your computer. Messages are encrypted between your phone and your computer.', action: 'Unpair this phone' },
+    demo: { about: 'You’re trying OmniChat with sample chats. Nothing is sent anywhere.', action: 'Leave the demo' },
+    direct: { about: 'The Beeper Desktop server this phone talks to.', action: 'Disconnect' },
+    none: { about: 'The Beeper Desktop server this phone talks to.', action: 'Disconnect' },
+  }[connection.mode];
+  return (
+    <section className="settings-group" aria-labelledby="connection-title">
+      <header><h2 id="connection-title">Connection</h2><p>{copy.about}</p></header>
+      <div className="connection-row">
+        <span className={`status-dot${status.tone === 'connected' ? '' : ` ${status.tone}`}`} aria-hidden="true" />
+        {connection.mode === 'direct' || connection.mode === 'none' ? <code>{hostOf(apiConfig.baseUrl)}</code> : <span>{status.label}</span>}
+      </div>
+      {onLogout && <div className="form-actions"><button type="button" className={connection.mode === 'demo' ? 'secondary-button' : 'danger-button'} onClick={onLogout}>{copy.action}</button></div>}
+    </section>
+  );
 }
