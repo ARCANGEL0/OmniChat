@@ -47,6 +47,19 @@ describe('glasses native bridge readiness', () => {
   });
   afterEach(() => { appStore.reset(); vi.restoreAllMocks(); });
 
+  it.each([7, 6])('closes the microphone when the app exits mid-recording (event %i)', async exitType => {
+    appStore.restore({ name: 'conversation', accountID: 'discord-main', chatID: 'chat-1' });
+    render(<GlassesUI beeperConfig={null} />);
+    resolveBridge(bridge);
+    await waitFor(() => expect(createCalls).toBe(1));
+    await new Promise(resolve => setTimeout(resolve, 50));
+    eventHandler({ sysEvent: {} });
+    await waitFor(() => expect(bridge.audioControl).toHaveBeenCalledWith(true, expect.anything()));
+    bridge.audioControl.mockClear();
+    eventHandler({ sysEvent: { eventType: exitType } });
+    await waitFor(() => expect(bridge.audioControl).toHaveBeenCalledWith(false, expect.anything()));
+  });
+
   it('creates the initial page after a deferred bridge becomes ready', async () => {
     render(<GlassesUI beeperConfig={null} />);
     expect(bridge.createStartUpPageContainer).not.toHaveBeenCalled();
