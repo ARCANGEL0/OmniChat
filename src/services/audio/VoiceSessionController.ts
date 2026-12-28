@@ -168,9 +168,12 @@ export class VoiceSessionController {
     } catch (error) {
       if (generation === this.generation && !this.disposed) {
         if (action === 'rewrite') {
+          // AIRewriteError carries a short reason that never includes the key or response body.
+          const rawHint = error instanceof Error ? (error as Error & { hint?: unknown }).hint : undefined;
+          const hint = typeof rawHint === 'string' ? rawHint : '';
           const message = error instanceof Error && error.message === 'AI rewrite is not configured'
             ? 'Configure AI Rewrite on the phone; original transcript kept'
-            : 'AI rewrite failed; original transcript kept';
+            : hint ? `AI rewrite failed (${hint}); original transcript kept` : 'AI rewrite failed; original transcript kept';
           this.change('review', message);
           return;
         }

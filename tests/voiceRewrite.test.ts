@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { VoiceSessionController } from '../src/services/audio/VoiceSessionController';
+import { AIRewriteError } from '../src/services/ai';
 
 async function recorded(rewrite: (text: string) => Promise<string>) {
   const states: string[] = [];
@@ -33,6 +34,13 @@ describe('AI rewrite voice lifecycle', () => {
     expect(controller.snapshot.state).toBe('review');
     expect(controller.snapshot.transcript).toBe('original transcript');
     expect(controller.snapshot.error).toMatch(/rewrite failed/i);
+  });
+
+  it('names the reason when the AI rewrite error carries a short hint', async () => {
+    const { controller } = await recorded(async () => { throw new AIRewriteError('AI provider rate limited the request; try again shortly', 'rate limited', 429); });
+    await controller.choose('rewrite');
+    expect(controller.snapshot.transcript).toBe('original transcript');
+    expect(controller.snapshot.error).toBe('AI rewrite failed (rate limited); original transcript kept');
   });
 
   it('guides unconfigured users to phone settings without losing the transcript', async () => {

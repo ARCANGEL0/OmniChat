@@ -105,4 +105,24 @@ describe('AI rewrite settings', () => {
     fireEvent.click(screen.getByRole('button', { name: /save ai rewrite/i }));
     expect(onSave).toHaveBeenCalledWith({ provider: 'deepseek', baseUrl: 'https://api.deepseek.com/v1/chat/completions', token: 'key', model: 'deepseek-reasoner' });
   });
+
+  it('warns that a tested but unsaved model is not what the glasses use', async () => {
+    mockModels.mockResolvedValue(['openrouter/free', 'z-ai/glm-5.3:free']);
+    const config = { provider: 'openrouter' as const, baseUrl: 'https://openrouter.ai/api/v1/chat/completions', token: 'saved-key', model: 'openai/gpt-4o-mini' };
+    const onTest = vi.fn().mockResolvedValue(1200);
+    render(<RewriteSettingsSection config={config} onSave={vi.fn().mockResolvedValue(undefined)} onTest={onTest} />);
+
+    fireEvent.change(screen.getByPlaceholderText(/or type a model name manually/i), { target: { value: 'openrouter/free' } });
+    fireEvent.click(screen.getByRole('button', { name: /test ai connection/i }));
+    expect(await screen.findByText(/answered in 1.2s.*save to use these settings on the glasses/i)).toBeInTheDocument();
+  });
+
+  it('does not warn when the tested settings are the saved ones', async () => {
+    mockModels.mockResolvedValue(['openrouter/free']);
+    const config = { provider: 'openrouter' as const, baseUrl: 'https://openrouter.ai/api/v1/chat/completions', token: 'saved-key', model: 'openrouter/free' };
+    render(<RewriteSettingsSection config={config} onSave={vi.fn().mockResolvedValue(undefined)} onTest={vi.fn().mockResolvedValue(1200)} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /test ai connection/i }));
+    expect(await screen.findByText('AI answered in 1.2s.')).toBeInTheDocument();
+  });
 });

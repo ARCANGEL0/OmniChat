@@ -137,7 +137,14 @@ export function RewriteSettingsSection({ config, onSave, onTest }: RewriteSettin
         <div className="stt-actions">
           <button className="secondary-button" type="button" disabled={pending} onClick={async () => {
             setPending(true); setStatus('Testing AI connection…');
-            try { const ms = await onTest(settings()); setStatus(`AI answered in ${(ms / 1000).toFixed(1)}s.`); }
+            try {
+              const tested = settings();
+              const ms = await onTest(tested);
+              // The glasses use the saved settings, not this draft.
+              const saved = config && config.provider === tested.provider && config.baseUrl.trim() === tested.baseUrl
+                && config.token.trim() === tested.token && config.model.trim() === tested.model;
+              setStatus(`AI answered in ${(ms / 1000).toFixed(1)}s.${saved ? '' : ' Save to use these settings on the glasses.'}`);
+            }
             catch (error) { setStatus(error instanceof Error ? error.message : 'AI connection test failed.'); }
             finally { setPending(false); }
           }}>Test AI connection</button>
