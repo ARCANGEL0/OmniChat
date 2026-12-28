@@ -1,4 +1,5 @@
 import { SpeechError } from '../speech/errors';
+import { netFetch } from '../netFetch';
 import { modelFor, type AISettings } from './providers';
 
 export interface RewriteContextMessage {
@@ -79,7 +80,7 @@ async function complete(settings: AISettings, transcript: string, context: Rewri
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), settings.timeoutMs ?? 45_000);
   try {
-    const response = await fetch(settings.baseUrl, { method: 'POST', headers, body: JSON.stringify(body), signal: controller.signal });
+    const response = await netFetch(settings.baseUrl, { method: 'POST', headers, body: JSON.stringify(body), signal: controller.signal });
     if (!response.ok) {
       await response.arrayBuffer().catch(() => undefined);
       throw failureForStatus(response.status);

@@ -1,4 +1,5 @@
 import { SpeechError } from './errors';
+import { netFetch } from '../netFetch';
 import { modelFor, type SpeechSettings } from './providers';
 
 export function speechForm(fields: Record<string, string | Blob>, fileName = 'voice.wav'): FormData {
@@ -14,7 +15,7 @@ export async function speechCall(settings: SpeechSettings, url: string, init: Re
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), settings.timeoutMs ?? 60_000);
   try {
-    const response = await fetch(url, { ...init, signal: controller.signal });
+    const response = await netFetch(url, { ...init, signal: controller.signal });
     if (!response.ok) {
       await response.arrayBuffer().catch(() => undefined);
       if (response.status === 401 || response.status === 403) throw new SpeechError('Speech provider rejected the API key', response.status);

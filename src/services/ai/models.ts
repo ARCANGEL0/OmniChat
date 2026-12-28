@@ -1,4 +1,5 @@
 import { SpeechError } from '../speech/errors';
+import { netFetch } from '../netFetch';
 import type { AISettings } from './providers';
 
 export function modelsUrlFor(settings: AISettings): string {
@@ -29,7 +30,7 @@ export async function listAIModels(settings: AISettings): Promise<string[]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), settings.timeoutMs ?? 15_000);
   try {
-    const response = await fetch(url, { headers, signal: controller.signal });
+    const response = await netFetch(url, { headers, signal: controller.signal });
     if (!response.ok) {
       await response.arrayBuffer().catch(() => undefined);
       throw new SpeechError(`Model list failed with status ${response.status}`, response.status);
