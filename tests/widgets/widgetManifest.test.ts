@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const widgetDir = join(process.cwd(), 'public/widget');
+const widgetDir = join(process.cwd(), 'widget');
 
 describe('Widget manifest.json', () => {
   const manifest = JSON.parse(readFileSync(join(widgetDir, 'manifest.json'), 'utf8'));

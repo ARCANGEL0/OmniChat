@@ -107,7 +107,7 @@ export function RewriteSettingsSection({ config, onSave, onTest }: RewriteSettin
           {AI_PROVIDERS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
         <label htmlFor="ai-endpoint">AI endpoint</label>
-        <input id="ai-endpoint" type={baseUrl ? 'url' : 'text'} required={provider === 'coarena' || provider === 'custom'} value={baseUrl} onChange={event => setBaseUrl(event.target.value)} placeholder="https://your-endpoint.example/v1/chat/completions" spellCheck={false} />
+        <input id="ai-endpoint" type={baseUrl ? 'url' : 'text'} required={provider === 'coarena' || provider === 'custom'} value={baseUrl} onChange={event => setBaseUrl(event.target.value)} placeholder="Endpoint address from your provider" spellCheck={false} />
         <span className="field-hint">Leave blank to disable rewrite. Coarena and custom endpoints are required when selected.</span>
         <label htmlFor="ai-token">AI API key (if required)</label>
         <input id="ai-token" type="password" value={token} onChange={event => setToken(event.target.value)} autoComplete="off" spellCheck={false} />

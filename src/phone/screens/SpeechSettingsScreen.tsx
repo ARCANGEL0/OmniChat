@@ -64,7 +64,7 @@ export function SpeechSettingsScreen({ config, onSave, rewriteConfig = null, onS
           {SPEECH_PROVIDERS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
         <label htmlFor="speech-url">{provider === 'custom' ? 'Full transcription endpoint' : 'Provider endpoint'}</label>
-        <input id="speech-url" type="url" required={provider === 'custom'} value={baseUrl} onChange={event => setBaseUrl(event.target.value)} placeholder="https://your-endpoint.example/v1/audio/transcriptions" spellCheck={false} />
+        <input id="speech-url" type="url" required={provider === 'custom'} value={baseUrl} onChange={event => setBaseUrl(event.target.value)} placeholder="Endpoint address from your provider" spellCheck={false} />
         <span className="field-hint">Custom endpoints use multipart OpenAI-compatible <code>/audio/transcriptions</code> requests.</span>
         <label htmlFor="speech-token">API key (if required)</label>
         <input id="speech-token" type="password" value={token} onChange={event => setToken(event.target.value)} autoComplete="off" spellCheck={false} />

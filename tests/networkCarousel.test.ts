@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildNetworkListRenderPlan } from '../src/glasses/pages/NetworkListPage';
 import { networkDisplayName, officialIconPath } from '../src/glasses/networkVisuals';
-import { siTelegram } from 'simple-icons';
+import { BRAND_ICON_PATHS } from '../src/glasses/brandIcons';
 import { assertPageContract } from '../src/glasses/layout';
 import type { BeeperAccount } from '../src/services/beeperClient';
 
@@ -31,6 +31,6 @@ describe('PlayStation-style network carousel', () => {
     expect(networkDisplayName(account('tg', 'Telegram'))).toBe('Telegram');
     expect(networkDisplayName(account('dc', undefined, 'discordgo'))).toBe('Discord');
     expect(networkDisplayName(account('wa', undefined, 'local-whatsapp'))).toBe('WhatsApp');
-    expect(officialIconPath('Telegram')).toBe(siTelegram.path);
+    expect(officialIconPath('Telegram')).toBe(BRAND_ICON_PATHS.Telegram);
   });
 });

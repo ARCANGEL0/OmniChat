@@ -1,5 +1,5 @@
 import { ImageContainerProperty } from '@evenrealities/even_hub_sdk';
-import { siDiscord, siSignal, siTelegram, siWhatsapp } from 'simple-icons';
+import { BRAND_ICON_PATHS } from './brandIcons';
 import type { BeeperAccount } from '../services/beeperClient';
 import type { ImagePart } from './chrome';
 import omniIconUrl from '../assets/omnichat-icon.png';
@@ -17,7 +17,7 @@ export function networkDisplayName(account: BeeperAccount): string {
 }
 
 export function officialIconPath(network: string): string | undefined {
-  return ({ Telegram: siTelegram.path, Discord: siDiscord.path, WhatsApp: siWhatsapp.path, Signal: siSignal.path } as Record<string, string>)[network];
+  return BRAND_ICON_PATHS[network];
 }
 
 function pngBytes(canvas: HTMLCanvasElement): Uint8Array {

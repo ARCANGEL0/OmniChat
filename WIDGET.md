@@ -5,7 +5,7 @@ OmniChat ships an Even Hub widget (Card + Expanded dashboard views) backed by a
 
 ## How it works
 
-1. `public/widget/manifest.json` tells Even Hub where to poll widget data
+1. `widget/manifest.json` tells Even Hub where to poll widget data
    (`data.endpoint`), every `data.interval.seconds` (300s).
 2. Even Hub polls that URL from **its own cloud servers** — not from your
    phone or glasses.
@@ -15,8 +15,9 @@ OmniChat ships an Even Hub widget (Card + Expanded dashboard views) backed by a
 
 ## The endpoint is user-configured — nothing is hardcoded
 
-`manifest.json` uses `__WIDGET_ENDPOINT__` as a placeholder. Each user must
-replace it with the public URL of their own widget service before building:
+`widget/manifest.json` uses `__WIDGET_ENDPOINT__` as a placeholder. The build
+fills it from `OMNICHAT_WIDGET_ENDPOINT`, the public URL of your own widget
+service, and leaves the widget out when that variable isn't set (store builds):
 
 ```
 __WIDGET_ENDPOINT__   ->   https://<your-public-host>/v1/widget
@@ -41,22 +42,17 @@ BEEPER_BASE_URL=http://100.x.y.z:23373 BEEPER_TOKEN=your-token \
 
 ## If your Beeper is Tailscale-only (private 100.x.y.z)
 
-Even Hub's cloud poller cannot reach private Tailscale addresses directly. You
-must expose the widget service publicly:
-
-- **Cloudflare Worker relay** — `relay/worker.js` is a generic CORS proxy.
-  Deploy it on `*.workers.dev`, allowlist your Beeper origin, and point
-  `manifest.json` at `https://<worker>.workers.dev/proxy/https%3A%2F%2F<beeper>`.
-  See `relay/README.md` for deploy steps.
-- **Your own public host** — run `widget_service.py` on any host Even Hub can
-  reach and point `manifest.json` at its `/v1/widget`.
+Even Hub's cloud poller cannot reach private Tailscale addresses directly. Run
+`widget_service.py` on a host Even Hub can reach and build with its public
+`/v1/widget` address.
 
 ## Build and republish
 
 On the OmniChat source machine:
 
 ```bash
-npm run build          # tsc + vite build -> dist/widget/ (layout.json + manifest.json)
+OMNICHAT_WIDGET_ENDPOINT=https://<your-public-host>/v1/widget npm run build
+                       # writes dist/widget/ with that endpoint; without it, the widget is left out
 npm run pack           # evenhub pack app.json dist -o omnichat.ehpk --sdk-ver 0.0.16
 npm run upload         # evenhub upload omnichat.ehpk -m "..."
 npm run promote        # evenhub promote <version> --to beta

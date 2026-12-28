@@ -53,6 +53,16 @@ describe('handleRequest', () => {
     expect(seen[0].headers.get('Authorization')).toBe('Bearer user-key');
   });
 
+  it('reaches a local server configured without a scheme over plain HTTP', async () => {
+    const seen: string[] = [];
+    const fetcher = async (input: URL) => {
+      seen.push(input.toString());
+      return new Response('{"data":[]}', { status: 200 });
+    };
+    await handleRequest({ t: 'fetch', id: 8, method: 'GET', url: 'localhost:11434/v1/models' }, { beeper, fetch: fetcher });
+    expect(seen).toEqual(['http://localhost:11434/v1/models']);
+  });
+
   it('refuses custom endpoints that are not http or https', async () => {
     const response = await handleRequest({ t: 'fetch', id: 7, method: 'GET', url: 'file:///etc/passwd' }, { beeper });
     expect(response.status).toBe(403);

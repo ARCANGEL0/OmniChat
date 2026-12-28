@@ -59,7 +59,7 @@ describe('AI rewrite settings', () => {
 
     fireEvent.change(screen.getByLabelText(/ai model/i, { selector: 'select' }), { target: { value: 'llama3.1:8b' } });
     fireEvent.click(screen.getByRole('button', { name: /save ai rewrite/i }));
-    expect(onSave).toHaveBeenCalledWith({ provider: 'ollama', baseUrl: 'http://localhost:11434/v1/chat/completions', token: '', model: 'llama3.1:8b' });
+    expect(onSave).toHaveBeenCalledWith({ provider: 'ollama', baseUrl: 'localhost:11434/v1/chat/completions', token: '', model: 'llama3.1:8b' });
   });
 
   it('preserves saved model in dropdown even before discovery', async () => {

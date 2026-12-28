@@ -27,9 +27,11 @@ export async function handleRequest(message: Request, { beeper, fetch: fetcher =
   }
 
   // A custom speech or AI endpoint the user configured on the phone, called from this computer.
+  // Local servers such as Ollama are configured without a scheme; they speak plain HTTP.
+  const address = /^[a-z][a-z\d+.-]*:\/\//i.test(message.url) ? message.url : `http://${message.url}`;
   let url: URL;
   try {
-    url = new URL(message.url);
+    url = new URL(address);
   } catch {
     return refuse(message.id);
   }
