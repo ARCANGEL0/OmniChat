@@ -115,6 +115,18 @@ describe('glasses native bridge readiness', () => {
     await waitFor(() => expect(lastPage.textObject.some((item: any) => item.content?.startsWith('▶ '))).toBe(true));
   });
 
+  it('says in the typebox when the computer is offline, and goes back once it is not', async () => {
+    const shown = (text: string) => lastPage?.textObject?.some((item: any) => item.content?.includes(text))
+      || bridge.textContainerUpgrade.mock.calls.some(([upgrade]: any[]) => upgrade.content?.includes(text));
+    appStore.restore({ name: 'conversation', accountID: 'discord-main', chatID: 'chat-1' });
+    const { rerender } = render(<GlassesUI beeperConfig={null} connection={{ phase: 'ready', offline: 'Computer offline' }} />);
+    resolveBridge(bridge);
+    await waitFor(() => expect(shown('Computer offline')).toBe(true));
+    bridge.textContainerUpgrade.mockClear();
+    rerender(<GlassesUI beeperConfig={null} connection={{ phase: 'ready' }} />);
+    await waitFor(() => expect(shown('Tap to start recording')).toBe(true));
+  });
+
   it('loads the previous cursor page when reaching the oldest loaded message', async () => {
     const makeMessage = (id: string, timestamp: string) => ({ id, chatID: 'chat-1', accountID: 'discord-main', senderID: 's', senderName: 'Maya', timestamp, sortKey: timestamp, type: 'TEXT' as const, text: id, isSender: false });
     const older = makeMessage('older-C', '2026-01-01T00:00:00Z');

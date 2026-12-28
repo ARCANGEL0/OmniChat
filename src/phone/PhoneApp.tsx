@@ -170,9 +170,10 @@ export function PhoneApp(props: PhoneAppProps) {
   if (props.isLoading) return <>{null}{overlay}</>;
   const connection = props.connection ?? { mode: 'none' };
   if (!props.isAuthenticated) {
-    // Paired, but the computer hasn't answered yet: no point asking to pair again.
-    if (connection.mode === 'relay' && connection.relay !== 'unpaired') {
-      return <><StatusView title="Waiting for your computer" message={props.startupError || 'Open OmniChat Bridge on the computer that runs Beeper Desktop.'}
+    // Paired, but the computer didn't answer when the app opened: no point asking to pair again.
+    // A first pairing has no startup error, so it stays on the setup screen and shows its own error.
+    if (connection.mode === 'relay' && connection.relay !== 'unpaired' && props.startupError) {
+      return <><StatusView title="Waiting for your computer" message={props.startupError}
         action={{ label: 'Unpair this phone', onClick: () => { void props.onLogout(); } }} />{overlay}</>;
     }
     const direct = props.directConnect || props.savedApiConfig ? {
