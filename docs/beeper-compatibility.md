@@ -11,13 +11,13 @@ Official reference: https://developers.beeper.com/desktop-api and the linked res
 
 ## Arbitrary user configuration
 
-Beeper URL and token start blank. No personal endpoint, account ID, token, provider key, or account-specific URL is hardcoded. Duplicate protocols remain distinct account destinations.
+No personal endpoint, account ID, token, provider key, or account-specific URL is hardcoded; the Beeper token lives in OmniChat Bridge on the user's computer. Duplicate protocols remain distinct account destinations.
 
 Every outbound request needs both Even Hub network permission and normal browser CORS. LAN/private HTTP may also be subject to platform cleartext or mixed-content restrictions; HTTPS is recommended outside a trusted private network.
 
-## Wildcard verification
+## Network whitelist
 
-`app.json` includes `*` for user-selected Beeper servers and `https://*.workers.dev` for optional user-deployed relays. On 2026-12-04, `evenhub pack app.json dist --sdk-ver 0.0.16 -o omnichat.ehpk` accepted both entries and stamped `min_app_version 2.2.10`. Pack-time validation does not prove runtime host matching; verify wildcard behavior on the target Even App version before claiming universal custom-origin support.
+Since 0.5.0 `app.json` lists exact origins only: the OmniChat relay (`https://` and `wss://`) and the preset speech and AI providers. Beeper Desktop is reached through the relay and the user's Bridge, so it needs no whitelist entry; custom endpoints go through the Bridge too.
 
 ## Speech providers
 

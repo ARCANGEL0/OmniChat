@@ -1,13 +1,22 @@
-OmniChat connects to your own Beeper Desktop server and gives every connected account its own workspace on your phone and Even G2.
+Short description (50 characters max):
+Every Beeper chat on your phone and Even G2
 
-Choose WhatsApp, Discord, Telegram, Signal, or another Beeper network, browse active and archived chats, and read conversations with clear incoming/outgoing direction. Reply by phone text or glasses voice note. You can also transcribe speech with your chosen provider and review the text before sending.
+About:
+OmniChat brings your Beeper chats to your phone and Even G2, with each account in its own workspace: WhatsApp, Telegram, Signal, Discord and every other network Beeper connects.
+
+Browse active and archived chats, read conversations with photos, GIFs, voice notes and files, and reply by text or by voice from your glasses. Transcribe a voice reply with the speech provider you choose and read it before sending.
+
+OmniChat works with your own Beeper Desktop. Install OmniChat Bridge on the same computer, then scan its pairing code with OmniChat. It works at home or on mobile data, with nothing to open on your router. Messages are encrypted between your phone and your computer, and the relay that connects them can't read them. Your Beeper token never leaves your computer.
+
+Want a look first? Tap Try the demo for sample chats on your phone and glasses.
 
 Features:
-- Separate workspaces for every Beeper account
-- Archive and unarchive controls
-- Directional chat bubbles on phone and glasses
-- OGG/Opus voice notes with live recording feedback
-- Multiple speech-to-text providers, ArcxAPI, and custom OpenAI-compatible endpoints
-- Optional user-hosted Cloudflare relay
+- A workspace for every Beeper account
+- Photos, GIFs, stickers, voice notes and files on phone and glasses
+- Voice replies as voice notes or reviewed transcripts
+- Many speech-to-text providers, or your own endpoint through the Bridge
+- End-to-end encrypted connection to your computer
 
-All server URLs and credentials are configured by the user. OmniChat operates no message server. Beeper sensitive-action permission is required for sending and archive changes. Microphone access is used only when recording a reply.
+Requirements: a computer running Beeper Desktop and OmniChat Bridge. The microphone is used only while you record a reply; the camera only to scan the pairing code.
+
+Note for reviewers: tap Try the demo on the first screen to use OmniChat with sample chats, no Beeper or computer needed.

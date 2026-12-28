@@ -27,6 +27,8 @@ Recording updates only the composer text container. Recorded/review states use f
 
 `src/phone/` contains setup, network, chat, conversation, and speech settings screens. Manrope is bundled through Fontsource. CSS uses cool-neutral surfaces, one cobalt accent, responsive network navigation, and directional bubbles. All message text is React-rendered without `dangerouslySetInnerHTML`; attachment URLs are protocol-filtered.
 
-## Optional relay
+## Relay and Bridge
 
-`relay/worker.js` is a separate, user-deployed Cloudflare Worker. Exact upstream origins and Bearer authentication are required. It is not part of the production web bundle and there is no OmniChat-operated backend.
+`src/relay/` is the shared protocol: pairing codes, HKDF room keys, the XChaCha20-Poly1305 session with handshake and sequence numbers, the message format and the relay wire format. `relay/` is the Cloudflare Worker with one SQLite-backed Durable Object room per paired computer; it forwards sealed frames between the Bridge and phones over hibernating WebSockets. `bridge/` is the Bun desktop app that holds the Beeper token and answers the phone's requests from Beeper Desktop.
+
+In the app, `BeeperClient` and the media loaders use a `BeeperTransport` (`src/services/beeperTransport.ts`): `RelayConnection` in store builds, `createDemoTransport` for the demo, or direct HTTP in private builds. `netFetch` sends custom speech and AI endpoints through the Bridge.
