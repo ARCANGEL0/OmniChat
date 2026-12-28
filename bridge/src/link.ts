@@ -18,6 +18,8 @@ interface Options {
 interface Phone {
   session: Session;
   stopEvents?: () => void;
+  /** Beeper confirmed the event subscription for this phone. */
+  live?: boolean;
 }
 
 /**
@@ -122,6 +124,7 @@ export class RelayLink {
     if (opened.type === 'hello') {
       phone.stopEvents?.();
       phone.stopEvents = undefined;
+      phone.live = false;
       this.ws?.send(writeEnvelope(peer, opened.reply));
       this.onChange?.();
       void this.sendStatus(peer);
@@ -138,10 +141,14 @@ export class RelayLink {
 
   private async handle(peer: number, phone: Phone, message: RelayMessage): Promise<void> {
     if (message.t === 'sub') {
-      phone.stopEvents ??= this.options.beeper.events(event => this.send(peer, { t: 'event', body: new TextEncoder().encode(event) }));
+      phone.stopEvents ??= this.options.beeper.events(
+        event => this.send(peer, { t: 'event', body: new TextEncoder().encode(event) }),
+        live => this.setLive(peer, phone, live),
+      );
     } else if (message.t === 'unsub') {
       phone.stopEvents?.();
       phone.stopEvents = undefined;
+      phone.live = false;
     } else if (message.t === 'req' || message.t === 'fetch') {
       this.send(peer, await handleRequest(message, { beeper: this.options.beeper }));
     }
@@ -155,7 +162,13 @@ export class RelayLink {
 
   private async sendStatus(peer: number): Promise<void> {
     this.lastStatus = await this.options.beeper.status();
-    this.send(peer, { t: 'status', beeper: this.lastStatus });
+    this.send(peer, { t: 'status', beeper: this.lastStatus, live: this.connected.get(peer)?.live ?? false });
+  }
+
+  private setLive(peer: number, phone: Phone, live: boolean): void {
+    if (phone.live === live) return;
+    phone.live = live;
+    this.send(peer, { t: 'status', beeper: this.lastStatus ?? 'ok', live });
   }
 
   /** Tells connected phones when Beeper Desktop starts, stops or signs out. */
@@ -164,7 +177,7 @@ export class RelayLink {
     const status = await this.options.beeper.status();
     if (status === this.lastStatus) return;
     this.lastStatus = status;
-    for (const peer of this.connected.keys()) this.send(peer, { t: 'status', beeper: status });
+    for (const [peer, phone] of this.connected) this.send(peer, { t: 'status', beeper: status, live: phone.live ?? false });
     this.onChange?.();
   }
 

@@ -19,6 +19,7 @@ Keep the Bridge running while you use OmniChat. Tick **Start OmniChat Bridge whe
 - The pairing code holds a secret that only your computer and your phone know. Every message between them is encrypted with keys made from it (XChaCha20-Poly1305), and the relay in between can't read them. It only sees a room id, sizes and timing.
 - Your Beeper token stays on this computer, in the Bridge's settings file, readable only by your user. The phone never gets it.
 - The phone can only call Beeper Desktop's `/v1` API through the Bridge, plus the custom speech or AI endpoint you set in OmniChat, if any.
+- While a phone is connected, the Bridge listens to Beeper Desktop's live events and passes them on, so the phone hears about new messages without asking every few seconds.
 - **Make a new pairing code** on the page cuts off every phone paired with the old one.
 
 Settings live in `~/Library/Application Support/OmniChat Bridge` (macOS), `%APPDATA%\OmniChat Bridge` (Windows) or `~/.config/omnichat-bridge` (Linux).

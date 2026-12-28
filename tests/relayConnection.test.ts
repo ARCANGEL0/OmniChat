@@ -8,6 +8,7 @@ import { roomKeys } from '../src/relay/keys';
 import { Session } from '../src/relay/session';
 import { decodeMessage, encodeMessage, type BeeperStatus, type RelayMessage } from '../src/relay/messages';
 import { readEnvelope, writeEnvelope } from '../src/relay/wire';
+import type { BeeperLiveEvent } from '../src/services/beeperTransport';
 
 const HOST_ID = 7;
 
@@ -17,7 +18,7 @@ const HOST_ID = 7;
  */
 function world(secret = createPairingSecret()) {
   const keys = roomKeys(secret);
-  const state = { hostOnline: true, beeper: 'ok' as BeeperStatus, authToken: keys.authToken, sockets: [] as FakeSocket[] };
+  const state = { hostOnline: true, beeper: 'ok' as BeeperStatus, authToken: keys.authToken, sockets: [] as FakeSocket[], subscriptions: 0 };
   let host = new Session(keys, 'host');
   let answer = (message: Extract<RelayMessage, { t: 'req' | 'fetch' }>): RelayMessage =>
     ({ t: 'res', id: message.id, status: 200, headers: { 'content-type': 'application/json' }, body: new TextEncoder().encode(JSON.stringify({ path: message.t === 'req' ? message.path : message.url, method: message.method })) });
@@ -55,6 +56,10 @@ function world(secret = createPairingSecret()) {
       } else if (opened.type === 'data') {
         const message = decodeMessage(opened.body);
         if (message.t === 'req' || message.t === 'fetch') for (const frame of host.seal(encodeMessage(answer(message)))) this.deliver(writeEnvelope(HOST_ID, frame));
+        if (message.t === 'sub') {
+          state.subscriptions++;
+          for (const frame of host.seal(encodeMessage({ t: 'status', beeper: state.beeper, live: true }))) this.deliver(writeEnvelope(HOST_ID, frame));
+        }
       }
     }
     close() {
@@ -67,6 +72,11 @@ function world(secret = createPairingSecret()) {
   return {
     keys, state, FakeSocket,
     answerWith(next: typeof answer) { answer = next; },
+    /** Beeper sends a live event; the Bridge passes it to every phone. */
+    emit(event: object) {
+      const body = new TextEncoder().encode(JSON.stringify(event));
+      for (const socket of state.sockets) if (socket.readyState === 1) for (const frame of host.seal(encodeMessage({ t: 'event', body }))) socket.deliver(writeEnvelope(HOST_ID, frame));
+    },
     hostLeaves() {
       state.hostOnline = false;
       for (const socket of state.sockets) if (socket.readyState === 1) socket.deliver(JSON.stringify({ type: 'left', peer: HOST_ID }));
@@ -147,6 +157,36 @@ describe('RelayConnection', () => {
     w.hostJoins();
     await relay.ready();
     expect((await relay.request('/v1/info')).status).toBe(200);
+  });
+
+  it('asks the Bridge for live events once ready and passes them on', async () => {
+    const w = world();
+    const relay = track(w.connection());
+    const events: BeeperLiveEvent[] = [];
+    relay.onEvent(event => events.push(event));
+    await relay.ready();
+    await new Promise(resolve => setTimeout(resolve, 5));
+    expect(w.state.subscriptions).toBe(1);
+    expect(relay.live).toBe(true);
+    w.emit({ type: 'message.upserted', seq: 3, ts: 1, chatID: 'c1', ids: ['m1'] });
+    w.emit({ type: 'message.upserted' });
+    await new Promise(resolve => setTimeout(resolve, 5));
+    expect(events).toEqual([{ type: 'message.upserted', seq: 3, ts: 1, chatID: 'c1', ids: ['m1'] }]);
+  });
+
+  it('stops counting on live events when the Bridge leaves, and asks again when it is back', async () => {
+    const w = world();
+    const relay = track(w.connection());
+    await relay.ready();
+    await new Promise(resolve => setTimeout(resolve, 5));
+    w.hostLeaves();
+    await new Promise(resolve => setTimeout(resolve, 5));
+    expect(relay.live).toBe(false);
+    w.hostJoins();
+    await relay.ready();
+    await new Promise(resolve => setTimeout(resolve, 5));
+    expect(w.state.subscriptions).toBe(2);
+    expect(relay.live).toBe(true);
   });
 
   it('stops and reports when the relay rejects the pairing', async () => {

@@ -56,7 +56,7 @@ describe('relay link', () => {
   it('comes online, handshakes with the phone and reports Beeper status', async () => {
     link.start();
     const phone = await connectPhone();
-    expect(await phone.next()).toEqual({ t: 'status', beeper: 'ok' });
+    expect(await phone.next()).toEqual({ t: 'status', beeper: 'ok', live: false });
     expect(link.state).toBe('online');
     expect(link.phones).toBe(1);
     phone.ws.close();
@@ -75,9 +75,21 @@ describe('relay link', () => {
     const phone = await connectPhone();
     await phone.next();
     phone.send({ t: 'sub' });
+    expect(await phone.next()).toEqual({ t: 'status', beeper: 'ok', live: true });
     const event = await phone.next();
     expect(event.t).toBe('event');
-    expect(JSON.parse(new TextDecoder().decode((event as { body: Uint8Array }).body))).toMatchObject({ type: 'message.upserted' });
+    expect(JSON.parse(new TextDecoder().decode((event as { body: Uint8Array }).body))).toMatchObject({ type: 'message.upserted', chatID: 'c1' });
+    phone.ws.close();
+  });
+
+  it('tells the phone when the live events stop', async () => {
+    const phone = await connectPhone();
+    await phone.next();
+    phone.send({ t: 'sub' });
+    await phone.next();
+    await phone.next();
+    beeperServer.dropEvents();
+    expect(await phone.next()).toEqual({ t: 'status', beeper: 'ok', live: false });
     phone.ws.close();
   });
 
@@ -86,7 +98,7 @@ describe('relay link', () => {
     await phone.next();
     link.reconnect();
     const again = await connectPhone();
-    expect(await again.next()).toEqual({ t: 'status', beeper: 'ok' });
+    expect(await again.next()).toEqual({ t: 'status', beeper: 'ok', live: false });
     phone.ws.close();
     again.ws.close();
   });

@@ -5,7 +5,7 @@ export type Connection =
   | { mode: 'none' }
   | { mode: 'direct' }
   | { mode: 'demo' }
-  | { mode: 'relay'; relay: RelayState; beeper?: BeeperStatus };
+  | { mode: 'relay'; relay: RelayState; beeper?: BeeperStatus; live?: boolean };
 
 export interface ConnectionStatus {
   tone: 'connected' | 'waiting' | 'offline';

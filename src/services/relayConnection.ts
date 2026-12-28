@@ -4,7 +4,7 @@ import { RELAY_ORIGIN } from '../relay/origin';
 import { Session } from '../relay/session';
 import { parseControl, readEnvelope, roomUrl, writeEnvelope } from '../relay/wire';
 import { BeeperApiError } from './beeperErrors';
-import type { BeeperTransport } from './beeperTransport';
+import type { BeeperLiveEvent, BeeperTransport } from './beeperTransport';
 
 /**
  * - `connecting`: reaching the relay, or shaking hands with the Bridge.
@@ -33,6 +33,8 @@ const PING_EVERY = 45_000;
 export class RelayConnection implements BeeperTransport {
   state: RelayState = 'closed';
   beeper?: BeeperStatus;
+  /** Beeper's live events are coming through, so the app can poll slowly. */
+  live = false;
   private readonly keys: RoomKeys;
   private session: Session;
   private handshaken = false;
@@ -44,6 +46,7 @@ export class RelayConnection implements BeeperTransport {
   private pending = new Map<number, { resolve(answer: Answer): void; reject(error: Error): void }>();
   private waiters = new Set<{ resolve(): void; reject(error: Error): void }>();
   private listeners = new Set<() => void>();
+  private eventListeners = new Set<(event: BeeperLiveEvent) => void>();
 
   constructor(secret: Uint8Array, private readonly options: Options = {}) {
     this.keys = roomKeys(secret);
@@ -65,6 +68,11 @@ export class RelayConnection implements BeeperTransport {
   onChange(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  onEvent(listener: (event: BeeperLiveEvent) => void): () => void {
+    this.eventListeners.add(listener);
+    return () => this.eventListeners.delete(listener);
   }
 
   /** Resolves once the Bridge has answered; rejects with a plain explanation if it doesn't in time. */
@@ -146,6 +154,7 @@ export class RelayConnection implements BeeperTransport {
       } else if (control?.type === 'left') {
         this.session = new Session(this.keys, 'phone');
         this.handshaken = false;
+        this.live = false;
         this.failPending(offline('Your computer went offline.'));
         this.setState('waiting');
       } else if (control?.type === 'error' && control.code === 'unauthorized') {
@@ -173,8 +182,11 @@ export class RelayConnection implements BeeperTransport {
       }
       if (message.t === 'status') {
         this.beeper = message.beeper;
+        this.live = message.live ?? false;
         // The Bridge reports Beeper's status right after every handshake; only then are we ready.
         if (this.handshaken && this.state !== 'ready') {
+          // The Bridge keeps the events coming until this phone leaves the room.
+          this.send({ t: 'sub' });
           this.setState('ready');
           for (const waiter of this.waiters) waiter.resolve();
           this.waiters.clear();
@@ -184,6 +196,9 @@ export class RelayConnection implements BeeperTransport {
       } else if (message.t === 'res') {
         this.pending.get(message.id)?.resolve(message);
         this.pending.delete(message.id);
+      } else if (message.t === 'event') {
+        const event = readEvent(message.body);
+        if (event) for (const listener of this.eventListeners) listener(event);
       }
     }
   }
@@ -201,6 +216,7 @@ export class RelayConnection implements BeeperTransport {
   private dropSocket(): void {
     clearInterval(this.pingTimer);
     this.handshaken = false;
+    this.live = false;
     this.session = new Session(this.keys, 'phone');
     const ws = this.ws;
     this.ws = undefined;
@@ -241,6 +257,15 @@ function offline(message: string): BeeperApiError {
 
 function beeperNotRunning(): BeeperApiError {
   return offline('Beeper Desktop isn’t running on your computer. Open it and turn on Settings → Integrations → Allow connections.');
+}
+
+function readEvent(body: Uint8Array): BeeperLiveEvent | undefined {
+  try {
+    const event = JSON.parse(new TextDecoder().decode(body));
+    return typeof event?.type === 'string' && typeof event.chatID === 'string' ? event : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Any fetch body (JSON text, FormData uploads, bytes) becomes bytes plus the headers that describe them. */

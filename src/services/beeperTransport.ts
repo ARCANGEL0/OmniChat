@@ -2,6 +2,15 @@
 export interface BeeperTransport {
   /** `path` is everything after the server root, like `/v1/chats?limit=20`. */
   request(path: string, init?: RequestInit): Promise<Response>;
+  /** Beeper's live events, for transports that carry them. */
+  onEvent?(listener: (event: BeeperLiveEvent) => void): () => void;
+}
+
+/** One event from Beeper Desktop's live socket; OmniChat only reads which chat changed. */
+export interface BeeperLiveEvent {
+  type: 'chat.upserted' | 'chat.deleted' | 'message.upserted' | 'message.deleted';
+  chatID: string;
+  ids?: string[];
 }
 
 export interface BeeperEndpoint {

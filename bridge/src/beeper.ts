@@ -31,18 +31,28 @@ export class Beeper {
     }
   }
 
-  /** Live events from Beeper Desktop until the returned function is called. Reconnects on its own. */
-  events(onEvent: (event: string) => void): () => void {
+  /**
+   * Beeper's live events (`message.upserted`, `chat.deleted`, ...) until the returned function is
+   * called. Reconnects on its own. `onLive` turns true once Beeper confirms the subscription and
+   * false whenever the socket closes, so the phone knows when it has to poll instead.
+   */
+  events(onEvent: (event: string) => void, onLive: (live: boolean) => void = () => {}): () => void {
     let ws: WebSocket | undefined;
     let stopped = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     const connect = () => {
-      const url = `${this.baseUrl.replace(/^http/, 'ws')}/v1/ws?access_token=${encodeURIComponent(this.token() ?? '')}`;
-      ws = new WebSocket(url);
-      ws.addEventListener('open', () => ws?.send(JSON.stringify({ type: 'subscribe', chatIDs: ['*'] })));
-      ws.addEventListener('message', event => typeof event.data === 'string' && onEvent(event.data));
+      ws = new WebSocket(`${this.baseUrl.replace(/^http/, 'ws')}/v1/ws`, { headers: { Authorization: `Bearer ${this.token() ?? ''}` } });
+      ws.addEventListener('open', () => ws?.send(JSON.stringify({ type: 'subscriptions.set', requestID: 'omnichat', chatIDs: ['*'] })));
+      ws.addEventListener('message', event => {
+        if (typeof event.data !== 'string') return;
+        const type = eventType(event.data);
+        if (type === 'subscriptions.updated') onLive(true);
+        else if (type?.endsWith('.upserted') || type?.endsWith('.deleted')) onEvent(event.data);
+      });
       ws.addEventListener('close', () => {
-        if (!stopped) retry = setTimeout(connect, 3_000);
+        if (stopped) return;
+        onLive(false);
+        retry = setTimeout(connect, 3_000);
       });
     };
     connect();
@@ -51,6 +61,16 @@ export class Beeper {
       clearTimeout(retry);
       ws?.close();
     };
+  }
+}
+
+/** The `type` of a message from Beeper's socket, or undefined if it isn't one. */
+function eventType(data: string): string | undefined {
+  try {
+    const type = JSON.parse(data)?.type;
+    return typeof type === 'string' ? type : undefined;
+  } catch {
+    return undefined;
   }
 }
 

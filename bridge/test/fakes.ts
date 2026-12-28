@@ -41,12 +41,13 @@ export function fakeRelay(token: string) {
 /** A Beeper Desktop that knows one token and one account, and pushes one event per subscription. */
 export function fakeBeeper(token: string) {
   const requests: { method: string; path: string; auth: string | null; body: string }[] = [];
+  const sockets = new Set<ServerWebSocket<undefined>>();
   const server = Bun.serve({
     port: 0,
     async fetch(request, server) {
       const url = new URL(request.url);
       if (url.pathname === '/v1/ws') {
-        return url.searchParams.get('access_token') === token && server.upgrade(request, { data: undefined }) ? undefined : new Response('no', { status: 401 });
+        return request.headers.get('Authorization') === `Bearer ${token}` && server.upgrade(request, { data: undefined }) ? undefined : new Response('no', { status: 401 });
       }
       requests.push({ method: request.method, path: url.pathname + url.search, auth: request.headers.get('Authorization'), body: await request.text() });
       const origin = `http://127.0.0.1:${server.port}`;
@@ -64,12 +65,24 @@ export function fakeBeeper(token: string) {
       return new Response('{"error":"not found"}', { status: 404 });
     },
     websocket: {
+      open(ws) {
+        sockets.add(ws);
+        ws.send(JSON.stringify({ type: 'ready', version: 1, chatIDs: [] }));
+      },
+      close: ws => void sockets.delete(ws),
       message(ws, message) {
-        if (typeof message === 'string' && JSON.parse(message).type === 'subscribe') {
-          ws.send(JSON.stringify({ type: 'message.upserted', data: { chatID: 'c1', text: 'hi' } }));
-        }
+        const command = typeof message === 'string' ? JSON.parse(message) : {};
+        if (command.type !== 'subscriptions.set') return;
+        ws.send(JSON.stringify({ type: 'subscriptions.updated', requestID: command.requestID, chatIDs: command.chatIDs }));
+        ws.send(JSON.stringify({ type: 'message.upserted', seq: 1, ts: Date.now(), chatID: 'c1', ids: ['m1'] }));
       },
     },
   });
-  return { url: `http://127.0.0.1:${server.port}`, requests, stop: () => server.stop(true) };
+  return {
+    url: `http://127.0.0.1:${server.port}`,
+    requests,
+    /** Closes every live-event socket, as when Beeper Desktop quits. */
+    dropEvents: () => sockets.forEach(ws => ws.close()),
+    stop: () => server.stop(true),
+  };
 }

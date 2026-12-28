@@ -11,6 +11,7 @@ export type BeeperStatus = 'ok' | 'signed-out' | 'unreachable';
  * - `res`: the answer to either, matched by `id`.
  * - `sub` / `unsub`: start or stop live Beeper events; each arrives as an `event`.
  * - `status`: the Bridge's view of Beeper Desktop, sent after every handshake and on change.
+ *   `live` says whether Beeper's live events reach this phone right now.
  */
 export type RelayMessage =
   | { t: 'req'; id: number; method: string; path: string; headers?: Record<string, string>; body?: Uint8Array }
@@ -19,7 +20,7 @@ export type RelayMessage =
   | { t: 'sub' }
   | { t: 'unsub' }
   | { t: 'event'; body: Uint8Array }
-  | { t: 'status'; beeper: BeeperStatus };
+  | { t: 'status'; beeper: BeeperStatus; live?: boolean };
 
 const TYPES = new Set(['req', 'fetch', 'res', 'sub', 'unsub', 'event', 'status']);
 

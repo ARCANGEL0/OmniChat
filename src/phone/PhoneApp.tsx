@@ -145,14 +145,25 @@ export function PhoneApp(props: PhoneAppProps) {
     if (route.name === 'conversation') void loadMessages(route.accountID, route.chatID);
   }, [route, loadAccount, loadMessages]);
 
+  const live = props.connection?.mode === 'relay' && props.connection.live === true;
   useEffect(() => {
     if (!client || (import.meta.env.DEV && import.meta.env.VITE_OMNICHAT_DEMO === '1')) return;
     if (route.name !== 'conversation' && route.name !== 'chats') return;
-    const load = route.name === 'conversation'
+    const conversation = route.name === 'conversation';
+    const load = conversation
       ? () => loadMessages(route.accountID, route.chatID)
       : () => loadAccount(route.accountID);
-    return startBeeperPolling(load, route.name === 'conversation' ? 3000 : 15000);
-  }, [client, route, loadAccount, loadMessages]);
+    // With live events, the slow poll only catches an event Beeper didn't send.
+    const interval = live ? (conversation ? 30_000 : 60_000) : (conversation ? 3000 : 15000);
+    const polling = startBeeperPolling(load, interval, conversation ? 1000 : 5000);
+    const stopEvents = client.onLiveEvent(event => {
+      if (conversation ? event.chatID === route.chatID : chatBelongsTo(event.chatID, route.accountID)) polling.refresh();
+    });
+    return () => {
+      polling.stop();
+      stopEvents();
+    };
+  }, [client, route, live, loadAccount, loadMessages]);
 
   // One splash element in the same tree position in every branch, so it fades out instead of remounting.
   const overlay = splash.visible ? <SplashScreen leaving={!props.isLoading} /> : null;
@@ -275,4 +286,10 @@ function useSplash(loading: boolean): { visible: boolean } {
 function allChats(accounts: BeeperAccount[], fallback: BeeperChat[]): BeeperChat[] {
   const loaded = accounts.flatMap(account => [...appStore.chatsFor(account.accountID, false), ...appStore.chatsFor(account.accountID, true)]);
   return loaded.length ? loaded : fallback;
+}
+
+/** A chat this phone hasn't loaded may be new on any account, so it counts as this one's too. */
+function chatBelongsTo(chatID: string, accountID: string): boolean {
+  const chat = Object.values(appStore.getState().chats).flat().find(candidate => candidate.id === chatID);
+  return !chat || chat.accountID === accountID;
 }
