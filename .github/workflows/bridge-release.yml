@@ -1,0 +1,44 @@
+name: Bridge release
+
+on:
+  push:
+    tags: ['bridge-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      # The Bridge shares the relay protocol and its crypto packages with the app.
+      - run: npm ci --ignore-scripts
+
+      - run: bun install --frozen-lockfile
+        working-directory: bridge
+
+      - run: bun test
+        working-directory: bridge
+
+      - run: bun run build
+        working-directory: bridge
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#bridge-v}"
+          gh release create "$GITHUB_REF_NAME" bridge/dist/* \
+            --title "OmniChat Bridge $version" \
+            --notes "Download the file for your computer, open it, and follow the page that opens in your browser. See bridge/README.md for details." \
+            --latest
