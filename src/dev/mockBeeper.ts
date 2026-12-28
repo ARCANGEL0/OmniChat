@@ -12,8 +12,48 @@ const FIXTURE_TYPES: Record<string, string> = {
 };
 const fixture = (name: string) => `mxc://fixture/${name}`;
 
+const STORY_TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.pdf': 'application/pdf' };
+
+/**
+ * OMNICHAT_MOCK_STORY=<story.json> swaps the fixture for a curated cast, for
+ * screenshots and videos. Times are given as minutesAgo so everything reads
+ * as today; attachments named story://<file> are served from `assetDir`
+ * (relative to the JSON file).
+ */
+function loadStory(file?: string) {
+  if (!file) return undefined;
+  const path = nodePath.resolve(file);
+  const data = JSON.parse(fs.readFileSync(path, 'utf8'));
+  const at = (minutesAgo = 0) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
+  const assetDir = nodePath.resolve(nodePath.dirname(path), data.assetDir ?? '.');
+  const accounts = data.accounts.map((account: any) => ({
+    accountID: account.id, network: account.network, status: account.status ?? 'connected',
+    bridge: { id: account.bridge, provider: 'cloud', type: account.bridge }, user: { id: `self-${account.id}`, fullName: account.name },
+  }));
+  const chats = data.chats.map((chat: any) => ({
+    id: chat.id, accountID: chat.account, title: chat.title, type: chat.group ? 'group' : 'single', imgURL: chat.avatar ? `mxc://story/${chat.avatar}` : undefined,
+    participants: { items: [], hasMore: false, total: chat.group ?? 0 }, lastActivity: at(chat.minutesAgo), unreadCount: chat.unread ?? 0,
+    isArchived: Boolean(chat.archived), isMuted: Boolean(chat.muted), isPinned: Boolean(chat.pinned),
+  }));
+  const messages = data.messages.map((message: any, index: number) => {
+    const chat = chats.find((item: any) => item.id === message.chat);
+    const mine = message.from === 'me';
+    const attachment = message.attachment && {
+      id: `mxc://story/${message.attachment.file ?? `item-${index}`}`, type: message.attachment.type ?? 'img',
+      ...(message.attachment.file ? { srcURL: `mxc://story/${message.attachment.file}` } : {}),
+      ...message.attachment,
+    };
+    return {
+      id: `story-${index}`, chatID: message.chat, accountID: chat?.accountID, senderID: mine ? 'self' : message.from, senderName: mine ? 'Me' : message.from,
+      timestamp: at(message.minutesAgo), sortKey: String(1000 + index), type: message.kind ?? (attachment ? 'IMAGE' : 'TEXT'),
+      text: message.text ?? '', isSender: mine, ...(attachment ? { attachments: [attachment] } : {}),
+    };
+  });
+  return { accounts, chats, messages, assetDir };
+}
+
 export function mockBeeper(): Plugin {
-  const accounts = [
+  const accounts: any[] = [
     { accountID: 'whatsapp-personal', network: 'WhatsApp', bridge: { id: 'local-whatsapp', provider: 'local', type: 'whatsapp' }, status: 'connected', user: { id: 'self-wa', fullName: 'Personal' } },
     { accountID: 'discord-team', network: 'Discord', bridge: { id: 'discordgo', provider: 'cloud', type: 'discordgo' }, status: 'connected', user: { id: 'self-discord', fullName: 'Design team' } },
     { accountID: 'telegram-main', network: 'Telegram', bridge: { id: 'telegram', provider: 'cloud', type: 'telegram' }, status: 'connected', user: { id: 'self-telegram', fullName: 'Personal' } },
@@ -56,6 +96,12 @@ export function mockBeeper(): Plugin {
   ];
   for (let index = 1; index <= 25; index++) {
     messages.push({ id: `old-${index}`, chatID: 'maya', accountID: 'whatsapp-personal', senderID: 'maya', senderName: 'Maya', timestamp: `2026-11-${String(index).padStart(2, '0')}T10:00:00Z`, sortKey: String(index), type: 'TEXT', text: `History message ${index}`, isSender: false });
+  }
+  const story = loadStory(process.env.OMNICHAT_MOCK_STORY);
+  if (story) {
+    accounts.splice(0, accounts.length, ...story.accounts);
+    chats.splice(0, chats.length, ...story.chats);
+    messages.splice(0, messages.length, ...story.messages);
   }
   return {
     name: 'omnichat-mock-beeper',
@@ -105,6 +151,13 @@ export function mockBeeper(): Plugin {
         }
         if (path === '/v1/assets/serve') {
           const source = new URL(req.url, 'http://fixture.local').searchParams.get('url') ?? '';
+          if (story && source.startsWith('mxc://story/')) {
+            const file = nodePath.join(story.assetDir, nodePath.basename(source.slice('mxc://story/'.length)));
+            if (!fs.existsSync(file)) { res.statusCode = 404; res.end('{}'); return; }
+            res.setHeader('Content-Type', STORY_TYPES[nodePath.extname(file).toLowerCase()] ?? 'application/octet-stream');
+            res.end(fs.readFileSync(file));
+            return;
+          }
           const name = source.startsWith('mxc://fixture/') ? source.slice('mxc://fixture/'.length) : '';
           if (name === 'view-once') {
             console.warn('[mock-beeper] refused a view-once asset fetch');
@@ -143,7 +196,11 @@ export function mockBeeper(): Plugin {
           req.on('end', () => {
             const payload = JSON.parse(body || '{}');
             const chatID = decodeURIComponent(messageMatch[1]);
-            messages.push({ id: `sent-${messages.length}`, chatID, accountID: 'whatsapp-personal', senderID: 'self', senderName: 'Me', timestamp: new Date().toISOString(), sortKey: String(messages.length + 1), type: payload.attachment ? 'VOICE' : 'TEXT', text: payload.text || 'Voice note', isSender: true });
+            const accountID = chats.find(chat => chat.id === chatID)?.accountID ?? 'whatsapp-personal';
+            const voice = payload.attachment ? [{ id: `voice-${messages.length}`, type: 'audio', isVoiceNote: true, mimeType: payload.attachment.mimeType, duration: payload.attachment.duration }] : undefined;
+            messages.push({ id: `sent-${messages.length}`, chatID, accountID, senderID: 'self', senderName: 'Me', timestamp: new Date().toISOString(), sortKey: String(Date.now()), type: voice ? 'VOICE' : 'TEXT', text: payload.text || '', ...(voice ? { attachments: voice } : {}), isSender: true });
+            const chat = chats.find(item => item.id === chatID);
+            if (chat) chat.lastActivity = new Date().toISOString();
             res.end(JSON.stringify({ pendingMessageID: `sent-${messages.length}` }));
           });
           return;
