@@ -6,7 +6,9 @@ export type BeeperErrorKind =
   | 'timeout'
   | 'network'
   | 'server'
-  | 'unsupported';
+  | 'unsupported'
+  /** The relay, the Bridge or Beeper Desktop behind it isn't available; the message says which. */
+  | 'offline';
 
 export class BeeperApiError extends Error {
   readonly kind: BeeperErrorKind;

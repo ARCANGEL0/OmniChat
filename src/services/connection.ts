@@ -21,7 +21,8 @@ export function connectionErrorMessage(error: unknown): string {
       case 'unauthorized': return 'Beeper rejected the token. Check the approved-connection token.';
       case 'forbidden': return 'Beeper denied this action. Check Allow sensitive actions for the token.';
       case 'timeout': return 'Beeper did not answer in time. Check that the server is running and reachable.';
-      case 'configuration': return error.message;
+      case 'configuration':
+      case 'offline': return error.message;
       case 'network': return 'Could not reach the configured server. Check its URL, HTTPS/CORS support, and Even Hub network permission.';
       default: return error.message;
     }
