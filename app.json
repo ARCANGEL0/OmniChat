@@ -1,0 +1,49 @@
+{
+  "edition": "202601",
+  "entrypoint": "index.html",
+  "min_sdk_version": "0.0.16",
+  "name": "OmniChat",
+  "package_id": "com.arcxlo.omnichat",
+  "permissions": [
+    {
+      "name": "network",
+      "desc": "Connects to OmniChat Bridge on your computer through an end-to-end encrypted relay, and to the speech and AI providers you choose.",
+      "whitelist": [
+        "https://omni-relay.arcangelo.net",
+        "wss://omni-relay.arcangelo.net",
+        "https://api.anthropic.com",
+        "https://api.arcangelo.net",
+        "https://api.assemblyai.com",
+        "https://api.deepgram.com",
+        "https://api.deepseek.com",
+        "https://api.elevenlabs.io",
+        "https://api.gladia.io",
+        "https://api.groq.com",
+        "https://api.lemonfox.ai",
+        "https://api.mistral.ai",
+        "https://api.openai.com",
+        "https://api.together.xyz",
+        "https://api.venice.ai",
+        "https://asr.api.speechmatics.com",
+        "https://integrate.api.nvidia.com",
+        "https://open.bigmodel.cn",
+        "https://openrouter.ai",
+        "https://router.huggingface.co"
+      ]
+    },
+    {
+      "name": "g2-microphone",
+      "desc": "Records voice replies on the glasses. You choose whether to send the audio or transcribe it with your speech provider."
+    },
+    {
+      "name": "camera",
+      "desc": "Scans the pairing code that OmniChat Bridge shows on your computer."
+    }
+  ],
+  "supported_languages": [
+    "en"
+  ],
+  "version": "0.5.0",
+  "tagline": "Every Beeper network, beautifully organized on G2",
+  "description": "OmniChat brings every Beeper network to your phone and Even G2, with each account in its own workspace. Browse active and archived chats, read conversations with photos, voice notes and files, and reply by text or voice. OmniChat Bridge on your computer connects it to your own Beeper Desktop; messages are encrypted between your phone and your computer. Try the demo without setting anything up."
+}
