@@ -1,6 +1,6 @@
 # Privacy
 
-OmniChat is a client for each user's own Beeper Desktop. The only server OmniChat runs is the relay that connects the phone to the user's computer, and it can't read what passes through it. It runs on our own server; Cloudflare carries the traffic to it through a tunnel and sees IP addresses, as for any website it serves.
+OmniChat is a client for each user's own Beeper Desktop. The only server I run for it is the relay at `omni-relay.arcangelo.net`, which connects the phone to the user's computer and can't read what passes through it. `relay/README.md` explains it in full.
 
 ## Data paths
 

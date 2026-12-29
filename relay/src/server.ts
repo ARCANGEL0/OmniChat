@@ -341,7 +341,7 @@ export function startRelay(options: RelayOptions): Relay {
       if (role !== 'host' && role !== 'phone') return new Response('Unknown role', { status: 400 });
       if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
 
-      // Behind the tunnel every request comes from cloudflared; Cloudflare puts the real address here.
+      // Behind a proxy every request comes from the proxy itself; the real address arrives in this header.
       const ip = request.headers.get('cf-connecting-ip') ?? server.requestIP(request)?.address ?? 'unknown';
       if (!connectionsByIp.take(ip) || (openByIp.get(ip) ?? 0) >= limits.openConnectionsPerIp) {
         hit('ip-connections', 'One address opened too many connections; refusing it for a minute.');

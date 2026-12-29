@@ -1,6 +1,4 @@
-# The relay and its own Cloudflare Tunnel. Put TUNNEL_TOKEN in .env next to this file, then:
-#   docker compose up -d --build
-# The relay sits on an internal network with no route out; only the tunnel container reaches the internet.
+# Put TUNNEL_TOKEN in .env next to this file, then: docker compose up -d --build
 
 name: omni-relay
 
