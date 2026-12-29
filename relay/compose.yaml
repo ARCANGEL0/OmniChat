@@ -23,7 +23,7 @@ services:
       RELAY_DOWNLOAD_URL: ${RELAY_DOWNLOAD_URL:-https://github.com/ARCANGEL0/OmniChat/releases/latest}
       RELAY_PAUSED: ${RELAY_PAUSED:-0}
     volumes:
-      - ./data:/data
+      - relay-data:/data
     networks: [inside]
     logging: *logs
 
@@ -40,6 +40,9 @@ services:
     depends_on: [relay]
     networks: [inside, outside]
     logging: *logs
+
+volumes:
+  relay-data: {}
 
 networks:
   inside:
