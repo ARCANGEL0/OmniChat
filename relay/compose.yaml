@@ -2,6 +2,8 @@
 #   docker compose up -d --build
 # The relay sits on an internal network with no route out; only the tunnel container reaches the internet.
 
+name: omni-relay
+
 x-logs: &logs
   driver: json-file
   options: { max-size: "5m", max-file: "3" }
