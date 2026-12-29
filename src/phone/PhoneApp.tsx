@@ -157,7 +157,13 @@ export function PhoneApp(props: PhoneAppProps) {
     const interval = live ? (conversation ? 30_000 : 60_000) : (conversation ? 3000 : 15000);
     const polling = startBeeperPolling(load, interval, conversation ? 1000 : 5000);
     const stopEvents = client.onLiveEvent(event => {
-      if (conversation ? event.chatID === route.chatID : chatBelongsTo(event.chatID, route.accountID)) polling.refresh();
+      if (!(conversation ? event.chatID === route.chatID : chatBelongsTo(event.chatID, route.accountID))) return;
+      if (conversation) {
+        // Show what the event carries straight away; the reload then catches edits, deletions and receipts.
+        const arrived = client.messagesFromEvent(event, route.accountID);
+        if (arrived.length) appStore.setMessages(route.accountID, route.chatID, arrived);
+      }
+      polling.refresh();
     });
     return () => {
       polling.stop();

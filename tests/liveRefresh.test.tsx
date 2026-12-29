@@ -42,4 +42,17 @@ describe('live refresh', () => {
     act(() => live.emit({ type: 'message.upserted', chatID: 'chat-1', ids: ['m9'] }));
     await waitFor(() => expect(messageLoads(live.paths)).toBe(2), { timeout: 2000 });
   });
+
+  it('shows a message from the event itself before the reload comes back', async () => {
+    const live = liveTransport();
+    appStore.restore({ name: 'conversation', accountID: 'whatsapp', chatID: 'chat-1' });
+    render(<PhoneApp isLoading={false} isAuthenticated accounts={[]} chats={[]}
+      apiConfig={{ baseUrl: 'https://relay.test/beeper', token: 'relay', transport: live.transport }} speechConfig={null}
+      connection={{ mode: 'relay', relay: 'ready', beeper: 'ok', live: true }} onConnect={vi.fn()} onLogout={vi.fn()} onSaveSpeech={vi.fn()} />);
+    await waitFor(() => expect(messageLoads(live.paths)).toBe(1));
+
+    const message = (id: string, chatID: string, accountID = 'whatsapp') => ({ id, chatID, accountID, senderID: 'maya', senderName: 'Maya', timestamp: '2026-12-29T10:00:00Z', sortKey: '1', type: 'TEXT', text: 'On my way', isSender: false });
+    act(() => live.emit({ type: 'message.upserted', chatID: 'chat-1', ids: ['m1'], entries: [message('m1', 'chat-1'), message('x1', 'other-chat'), message('x2', 'chat-1', 'telegram')] }));
+    expect(appStore.messagesFor('whatsapp', 'chat-1').map(item => item.id)).toEqual(['m1']);
+  });
 });

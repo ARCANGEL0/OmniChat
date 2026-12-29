@@ -330,6 +330,11 @@ function withQuery(path: string, query: URLSearchParams): string {
 }
 
 /** Beeper versions differ in which key holds a list, so take the first one that has it. */
+function isMessage(value: unknown): value is BeeperMessage {
+  const message = value as Partial<BeeperMessage> | null;
+  return typeof message?.id === 'string' && typeof message.chatID === 'string' && typeof message.timestamp === 'string';
+}
+
 function listIn(data: any, ...keys: string[]): any[] {
   for (const key of keys) {
     if (data[key]) return data[key];
@@ -415,6 +420,12 @@ export class BeeperClient {
       throw new BeeperApiError('server', 'Beeper returned a message outside the requested account');
     }
     return { messages, ...pageInfo(data) };
+  }
+
+  /** The messages a live event carries, checked and cleaned up like listMessages. Empty if it carries none. */
+  messagesFromEvent(event: BeeperLiveEvent, accountID: string): BeeperMessage[] {
+    if (event.type !== 'message.upserted' || !Array.isArray(event.entries)) return [];
+    return event.entries.filter((entry): entry is BeeperMessage => isMessage(entry) && entry.chatID === event.chatID && entry.accountID === accountID).map(unwrapText);
   }
 
   /** Drafts sync across Beeper devices. Beeper won't overwrite a non-empty draft, so we clear it first. */

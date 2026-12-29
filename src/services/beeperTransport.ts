@@ -11,6 +11,8 @@ export interface BeeperLiveEvent {
   type: 'chat.upserted' | 'chat.deleted' | 'message.upserted' | 'message.deleted';
   chatID: string;
   ids?: string[];
+  /** For message.upserted, usually the messages themselves, so they can show before a reload. */
+  entries?: unknown[];
 }
 
 export interface BeeperEndpoint {
