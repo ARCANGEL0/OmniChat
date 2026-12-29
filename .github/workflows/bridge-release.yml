@@ -8,8 +8,18 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-latest
+          - os: windows
+            runner: ubuntu-latest
+          # Signing the macOS app needs a Mac.
+          - os: macos
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
 
@@ -30,15 +40,38 @@ jobs:
       - run: bun test
         working-directory: bridge
 
-      - run: bun run build
+      - run: bun scripts/package.ts ${{ matrix.os }}
         working-directory: bridge
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bridge-${{ matrix.os }}
+          path: bridge/release/*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           version="${GITHUB_REF_NAME#bridge-v}"
-          gh release create "$GITHUB_REF_NAME" bridge/dist/* \
-            --title "OmniChat Bridge $version" \
-            --notes "Download the file for your computer, open it, and follow the page that opens in your browser. See bridge/README.md for details." \
-            --latest
+          gh release create "$GITHUB_REF_NAME" release/* --title "OmniChat Bridge $version" --latest --notes-file - <<'NOTES'
+          Pick the file for your computer:
+
+          - **macOS with an Apple chip (M1 or newer):** OmniChat-Bridge-macOS-Apple-Silicon.zip
+          - **macOS with an Intel chip:** OmniChat-Bridge-macOS-Intel.zip
+          - **Windows:** OmniChat-Bridge-Windows.exe
+          - **Linux:** OmniChat-Bridge-Linux-x64.tar.gz, or the arm64 one for ARM computers
+
+          Open it and a page opens in your browser where you sign in to Beeper and get the pairing code for OmniChat.
+
+          The first time on macOS, right-click OmniChat Bridge and choose **Open**. On Windows, if SmartScreen warns you, choose **More info**, then **Run anyway**. Full steps are in the README.
+          NOTES

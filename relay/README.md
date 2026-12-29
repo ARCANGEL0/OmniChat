@@ -46,4 +46,4 @@ If you think someone saw your pairing code, choose **Make a new pairing code** o
 
 ## Running your own
 
-The relay is a small Bun server in `relay/src`, and `relay/compose.yaml` runs it with Docker. To use your own instead of mine, serve it on a hostname you control, put that hostname in `src/relay/origin.ts` and in the network whitelist in `app.json`, then build the Bridge (`cd bridge && bun run build`) and your own OmniChat package (`npm run pack`).
+The relay is a small Bun server in `relay/src`, and `relay/compose.yaml` runs it with Docker. To use your own instead of mine, serve it on a hostname you control, put that hostname in `src/relay/origin.ts` and in the network whitelist in `app.json`, then build the Bridge (`cd bridge && bun run build linux`, or `windows`, or `macos` on a Mac) and your own OmniChat package (`npm run pack`).

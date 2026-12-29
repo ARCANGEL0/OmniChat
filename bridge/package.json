@@ -9,7 +9,7 @@
     "start": "bun src/main.ts",
     "test": "bun test",
     "type-check": "tsc --noEmit",
-    "build": "bun scripts/build.ts"
+    "build": "bun scripts/package.ts"
   },
   "dependencies": {
     "qrcode": "1.5.4"
