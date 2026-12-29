@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
+import { concatBytes, utf8ToBytes } from '@noble/ciphers/utils.js';
+import { sha256 } from '@noble/hashes/sha2.js';
 import { describe, expect, it } from 'vitest';
 import { createPairingSecret } from '../src/relay/pairing';
 import { roomKeys } from '../src/relay/keys';
@@ -25,6 +28,39 @@ describe('relay session', () => {
     expect(text((host.open(toHost) as { body: Uint8Array }).body)).toBe('list chats');
     const [toPhone] = host.seal(bytes('here they are'));
     expect(text((phone.open(toPhone) as { body: Uint8Array }).body)).toBe('here they are');
+  });
+
+  it('keeps recorded traffic private even if the pairing secret leaks later', () => {
+    const keys = roomKeys(createPairingSecret());
+    const phone = new Session(keys, 'phone');
+    const host = new Session(keys, 'host');
+    const phoneHello = phone.start();
+    const answer = host.open(phoneHello);
+    if (answer.type !== 'hello') throw new Error('expected hello');
+    phone.open(answer.reply);
+    const [recorded] = phone.seal(bytes('a private message'));
+
+    // With the pairing secret and a recording, both hellos open and the session id can be rebuilt.
+    // Under the old protocol the pairing key then opened the data too; now the data key is gone.
+    const unseal = (frame: Uint8Array, key: Uint8Array, sender: number, sessionId: Uint8Array) =>
+      xchacha20poly1305(key, frame.subarray(2, 26), concatBytes(utf8ToBytes('omnichat/v2'), frame.subarray(0, 2), Uint8Array.of(sender), sessionId)).decrypt(frame.subarray(26));
+    const noSession = new Uint8Array(32);
+    const phonePublic = unseal(phoneHello, keys.phoneKey, 0, noSession).subarray(8);
+    const hostPublic = unseal(answer.reply, keys.hostKey, 1, noSession).subarray(8);
+    const sessionId = sha256(concatBytes(phonePublic, hostPublic));
+    expect(() => unseal(recorded, keys.phoneKey, 0, sessionId)).toThrow();
+    expect(text((host.open(recorded) as { body: Uint8Array }).body)).toBe('a private message');
+  });
+
+  it('agrees on new keys for every connection', () => {
+    const { keys, phone, host } = pair();
+    const [first] = phone.seal(bytes('hello'));
+    const again = new Session(keys, 'host');
+    const answer = again.open(phone.start());
+    if (answer.type !== 'hello') throw new Error('expected hello');
+    phone.open(answer.reply);
+    expect(() => again.open(first)).toThrow();
+    expect(() => host.open(phone.seal(bytes('hello'))[0])).toThrow();
   });
 
   it('refuses to seal before the handshake', () => {
