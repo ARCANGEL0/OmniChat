@@ -19,4 +19,6 @@ Features:
 
 Requirements: a computer running Beeper Desktop and OmniChat Bridge. The microphone is used only while you record a reply; the camera only to scan the pairing code.
 
+OmniChat uses its relay service to work on Even servers; the Beeper server and credentials are configured by the user.
+
 Note for reviewers: tap Try the demo on the first screen to use OmniChat with sample chats, no Beeper or computer needed.

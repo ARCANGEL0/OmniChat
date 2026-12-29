@@ -1,6 +1,8 @@
 # OmniChat Bridge
 
-A small app for the computer that runs Beeper Desktop. It connects Beeper Desktop to OmniChat on your phone and Even G2, from home or anywhere else, without opening ports or setting up a VPN.
+This is the bridge for the OmniChat relay, hosted to serve OmniChat on Even servers. It runs on the computer that has Beeper Desktop and connects it to OmniChat on your phone and Even G2, from home or anywhere else, with no ports to open and no VPN.
+
+You can also run the whole thing yourself: host the relay from `relay/`, put its address in `src/relay/origin.ts` and in the network whitelist in `app.json`, then build this Bridge (`bun run build`) and your own OmniChat `.ehpk` (`npm run pack`).
 
 ## Install
 
@@ -37,7 +39,3 @@ bun scripts/phone.ts "<pairing code>" /v1/accounts   # act as the phone against 
 ```
 
 To point the Bridge at another Beeper, edit `beeperUrl` in its settings file (the mock server from `OMNICHAT_MOCK_BEEPER=1 npm run dev` answers at `http://127.0.0.1:5173` with the token `demo-token`).
-
-## Release
-
-Push a tag like `bridge-v0.1.0`. The `Bridge release` workflow tests, builds every platform and attaches the files to a GitHub release, which the relay's `/get` link points at.
