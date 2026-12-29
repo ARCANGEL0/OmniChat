@@ -19,7 +19,7 @@ export const AI_PROVIDERS: AIProviderPreset[] = [
   { id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1/chat/completions', defaultModel: 'gpt-4o-mini' },
   { id: 'anthropic', label: 'Anthropic', baseUrl: 'https://api.anthropic.com/v1/messages', defaultModel: 'claude-haiku-5-5' },
   { id: 'nvidia', label: 'NVIDIA NIM', baseUrl: 'https://integrate.api.nvidia.com/v1/chat/completions', defaultModel: 'nvidia/llama-3.1-nemotron-70b-instruct' },
-  // Ollama runs on the user's computer, so the Bridge calls it; it adds http:// to an address without a scheme.
+  // Ollama runs on the user's computer, so the Bridge makes this call (and adds http://, since the address has no scheme).
   { id: 'ollama', label: 'Ollama', baseUrl: 'localhost:11434/v1/chat/completions', defaultModel: 'llama3.1:8b' },
   { id: 'openrouter', label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1/chat/completions', defaultModel: 'openai/gpt-4o-mini' },
   { id: 'coarena', label: 'Coarena', baseUrl: '', defaultModel: '' },

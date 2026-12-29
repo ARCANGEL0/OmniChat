@@ -21,11 +21,7 @@ export function clampPageToCanvas(page: PageContract): PageContract {
   };
 }
 
-/**
- * Validate a page against the G2 firmware contract. The simulator accepts
- * pages the real glasses reject (and a rejected rebuild leaves the glasses
- * frozen on the previous page), so every hardware limit is enforced here.
- */
+/** The simulator accepts pages the real glasses reject, and a rejected rebuild leaves the glasses frozen on the old page, so every hardware limit is checked here. */
 export function assertPageContract(page: PageContract): void {
   const containers = [...page.textObject, ...page.listObject, ...(page.imageObject ?? [])];
   if (containers.length !== page.containerTotalNum || containers.length > 12) throw new Error('Invalid container count');

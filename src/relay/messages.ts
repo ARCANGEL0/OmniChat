@@ -3,15 +3,14 @@ import { readUint32, writeUint32 } from './bytes';
 export type BeeperStatus = 'ok' | 'signed-out' | 'unreachable';
 
 /**
- * What travels inside the encrypted session.
- *
- * - `req`: a Beeper Desktop API call, by path (`/v1/...`). The Bridge adds the Beeper token.
- * - `fetch`: a call to a user-configured endpoint the store build can't reach directly
- *   (custom speech or AI servers, a local Ollama). The Bridge makes it from the computer.
- * - `res`: the answer to either, matched by `id`.
- * - `sub` / `unsub`: start or stop live Beeper events; each arrives as an `event`.
- * - `status`: the Bridge's view of Beeper Desktop, sent after every handshake and on change.
- *   `live` says whether Beeper's live events reach this phone right now.
+ * What travels inside the encrypted session:
+ * - req: a Beeper Desktop API call by path (/v1/...). The Bridge adds the token.
+ * - fetch: a call to an endpoint the user set up that the store build can't reach (custom speech
+ *   or AI server, local Ollama). The Bridge makes it from the computer.
+ * - res: the answer to either, matched by id.
+ * - sub / unsub: start or stop live Beeper events, each delivered as an `event`.
+ * - status: Beeper Desktop's state as the Bridge sees it, sent after every handshake and on change.
+ *   live says whether Beeper's live events are reaching this phone.
  */
 export type RelayMessage =
   | { t: 'req'; id: number; method: string; path: string; headers?: Record<string, string>; body?: Uint8Array }
@@ -26,7 +25,7 @@ const TYPES = new Set(['req', 'fetch', 'res', 'sub', 'unsub', 'event', 'status']
 
 export class RelayMessageError extends Error {}
 
-/** header length | JSON header | raw body, so images and audio travel without base64 overhead. */
+/** header length | JSON header | raw body. The body stays raw so images and audio skip base64. */
 export function encodeMessage(message: RelayMessage): Uint8Array {
   const { body, ...header } = message as RelayMessage & { body?: Uint8Array };
   const headerBytes = new TextEncoder().encode(JSON.stringify(header));

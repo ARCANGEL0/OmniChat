@@ -30,10 +30,7 @@ export interface TextListOptions {
 
 export const clampCursor = (cursor: number, count: number): number => Math.max(0, Math.min(cursor, Math.max(0, count - 1)));
 
-/**
- * Text cursor list with cached Unicode title slices. Cursor changes never
- * alter image signatures, so selection remains a flicker-free text update.
- */
+/** Moving the cursor never changes an image signature, so selection stays a flicker-free text update. */
 export function buildTextListRenderPlan(options: TextListOptions): GlassesRenderPlan {
   const count = options.labels.length;
   const cursor = clampCursor(options.cursor, count);

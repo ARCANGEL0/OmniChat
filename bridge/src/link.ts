@@ -22,10 +22,7 @@ interface Phone {
   live?: boolean;
 }
 
-/**
- * The Bridge's connection to its relay room, as the host. Each phone that joins gets its
- * own encrypted session; requests are answered from Beeper Desktop on this computer.
- */
+/** The Bridge's end of its relay room, as host. Every phone that joins gets its own encrypted session. */
 export class RelayLink {
   state: LinkState = 'offline';
   onChange?: () => void;

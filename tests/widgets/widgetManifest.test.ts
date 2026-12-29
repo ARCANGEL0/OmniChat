@@ -66,7 +66,6 @@ describe('Widget manifest.json', () => {
   it('defaultData.response values match expected types', () => {
     const responseMap = manifest.data.responseMap;
     for (const [key, value] of Object.entries(manifest.defaultData.response)) {
-      // Title/unreadCount are strings; notifications is an array of strings
       if (key === 'notifications') {
         expect(Array.isArray(value)).toBe(true);
         value.forEach(v => expect(typeof v).toBe('string'));

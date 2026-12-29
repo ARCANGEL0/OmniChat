@@ -16,11 +16,7 @@ export function spinnerFrame(frame: number): string {
 
 const centre = (text: string): string => `${' '.repeat(Math.max(0, Math.floor((572 - getTextWidth(text)) / 2 / SPACE_W)))}${text}`;
 
-/**
- * Centred logo, name, status line and an animated bar spinner. Only the
- * text changes between frames, so the animation is an in-place update.
- * `frame` is omitted for static states (setup needed, connection failed).
- */
+/** Only the text changes between frames, so the spinner is an in-place update. Leave `frame` out for static states like "setup needed". */
 export function buildLoadingPage(label: string, frame?: number, detail = ''): GlassesRenderPlan {
   const logo = appLogoPart(23, 'omni-logo', 264, 56, 48);
   const lines = ['OmniChat', label, frame === undefined ? detail : spinnerFrame(frame)].filter(Boolean);

@@ -53,10 +53,7 @@ export function fileTypeLabel(name: string | undefined, mimeType?: string): stri
   return (mimeType && MIME_LABEL[mimeType.toLowerCase()]) || 'File';
 }
 
-/**
- * Beeper documents no view-once flag for received messages. This checks the
- * likely shapes; anything it misses degrades to an ordinary attachment.
- */
+/** Beeper documents no view-once flag for received messages, so we check the likely shapes. A miss shows as a normal attachment. */
 export function isViewOnce(message: BeeperMessage): boolean {
   const flagged = (value: unknown) => typeof value === 'object' && value !== null
     && ['viewOnce', 'isViewOnce'].some(key => (value as Record<string, unknown>)[key] === true);

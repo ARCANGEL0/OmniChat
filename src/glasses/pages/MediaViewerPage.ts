@@ -8,11 +8,8 @@ import { pageCount, type GlassesRenderPlan } from '../pageContract';
 import { composerParts, unicodeImagePart, type ImagePart } from '../chrome';
 import { iconFor, iconPart, thumbPart, type BeeperConfig } from '../mediaParts';
 
-/*
- * "View message" pages for media the glasses cannot show in place: an audio
- * player (sound comes from the phone or earbuds) and an info card for files,
- * videos and view-once media. Both keep the conversation's topbar and typebox.
- */
+// "View message" pages for media the glasses can't show in place: an audio player (the sound
+// comes from the phone or earbuds) and an info card for files, videos and view-once media.
 const SPACE_W = getTextWidth(' ') || 5;
 const ICON_INDENT = ' '.repeat(Math.ceil(30 / SPACE_W));
 const FRAME = { x: 40, y: 50, width: 496, height: 192 };

@@ -1,10 +1,8 @@
 import { waitForEvenAppBridge } from '@evenrealities/even_hub_sdk';
 import jsQR from 'jsqr';
 
-/**
- * Takes a photo with the phone camera through the Even app and reads the QR code in it.
- * Returns undefined when the user cancels or the photo holds no readable code.
- */
+// Photo from the phone camera through the Even app, then the QR code in it.
+// Undefined if the user cancels or no code can be read.
 export async function scanPairingCode(): Promise<string | undefined> {
   const bridge = await waitForEvenAppBridge();
   const photo = await bridge.captureImageFromCamera();

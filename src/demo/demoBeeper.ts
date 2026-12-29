@@ -14,10 +14,8 @@ const FIXTURE_IMAGE = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAH0lEQVR4n
 
 const json = (value: unknown, status = 200): DemoResponse => ({ status, type: 'application/json', body: JSON.stringify(value) });
 
-/**
- * Beeper Desktop's API answered from memory: enough for every screen of the app.
- * The dev mock server and the in-app demo both run on it, so they behave the same.
- */
+// Beeper Desktop's API answered from memory, enough for every screen of the app.
+// The dev mock server and the in-app demo both run on it, so they behave the same.
 export function createDemoBeeper(data: DemoData, assets: DemoAssets) {
   const { accounts, chats, messages } = data;
   const previewFor = (chatID: string) => messages

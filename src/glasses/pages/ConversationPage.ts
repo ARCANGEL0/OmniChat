@@ -10,15 +10,11 @@ import { reactionPart, reactionSummary } from '../reactions';
 import { iconFor, iconPart, thumbPart, type BeeperConfig } from '../mediaParts';
 import { spinnerFrame } from './LoadingPage';
 
-/*
- * Chat-style conversation page. The container set is fixed so the firmware
- * contract holds on every page: topbar, three bubble/time pairs, composer
- * (8 text containers), plus at most four images (composer mic, optional
- * bitmap title, then media, icons and reaction badges).
- *
- * Bubbles are sized to their text. Received messages sit left with the time
- * after the bubble; sent messages sit right with the time before it.
- */
+// The container set is the same on every page so the firmware contract always holds: topbar,
+// three bubble/time pairs and the composer (8 text containers), plus at most four images
+// (composer mic, the bitmap title if any, then media, icons and reaction badges).
+// Bubbles fit their text. Received messages sit left with the time after the bubble, sent ones
+// sit right with the time before it.
 const CANVAS_W = 576;
 const AREA_Y = 42;
 const AREA_BOTTOM = 246;

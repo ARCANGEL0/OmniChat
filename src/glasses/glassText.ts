@@ -11,18 +11,14 @@ export const utf8Length = (text: string): number => encoder.encode(text).length;
 const MISSING_LATIN1 = new Set([0xa8, 0xaf, 0xb4, 0xb5, 0xb8]);
 const SAFE_G2_SYMBOLS = new Set([...'▶▷▲△▼▽◀◁│─━▁▂▃▄▅▆▇█●○■□★☆╭╮╯╰·'].map(char => char.codePointAt(0)));
 
-/** Small-caps / IPA letters commonly used in decorative display names. */
+/** Small-caps letters from decorative display names, plus curly quotes and dashes, mapped to ASCII. */
 const SMALL_CAPS: Record<string, string> = {
   ᴀ: 'A', ʙ: 'B', ᴄ: 'C', ᴅ: 'D', ᴇ: 'E', ꜰ: 'F', ғ: 'F', ɢ: 'G', ʜ: 'H', ɪ: 'I', ᴊ: 'J', ᴋ: 'K', ʟ: 'L',
   ᴍ: 'M', ɴ: 'N', ᴏ: 'O', ᴘ: 'P', ǫ: 'Q', ʀ: 'R', ꜱ: 'S', ᴛ: 'T', ᴜ: 'U', ᴠ: 'V', ᴡ: 'W', ʏ: 'Y', ᴢ: 'Z',
   '…': '...', '–': '-', '—': '-', '‘': "'", '’': "'", '“': '"', '”': '"', '•': '-',
 };
 
-/**
- * True when the firmware font has the glyph. pretext carries the font's
- * advance-width tables (Latin, Cyrillic/Greek, CJK, Hangul and a few emoji);
- * a zero width means the glasses would silently drop the character.
- */
+/** pretext carries the firmware font's advance widths (Latin, Cyrillic/Greek, CJK, Hangul, a few emoji). Zero width means the glasses would silently drop the character. */
 export function nativeGlyph(code: number): boolean {
   if (SAFE_G2_SYMBOLS.has(code)) return true;
   if (code < 0x20 || code === 0x7f || MISSING_LATIN1.has(code)) return false;
@@ -34,11 +30,7 @@ function supported(code: number, allowNewline: boolean): boolean {
   return nativeGlyph(code);
 }
 
-/**
- * Map arbitrary text onto the G2 firmware glyph set.
- * Glyphs outside it are rejected or dropped by the glasses, and combining
- * marks inflate the byte length past firmware limits.
- */
+/** The glasses reject or drop glyphs their font lacks, and combining marks push the byte length past firmware limits. */
 export function toGlassGlyphs(text: string, allowNewline = false): string {
   let out = '';
   for (const char of (text ?? '').normalize('NFC')) {

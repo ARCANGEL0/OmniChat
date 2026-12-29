@@ -20,10 +20,7 @@ function promptFor(transcript: string, context: RewriteContextMessage[]): { syst
   };
 }
 
-/**
- * A rewrite failure with a short, glasses-safe reason. `hint` never contains the API key
- * or any text from the provider's response body.
- */
+/** `hint` is a short reason that fits on the glasses. It never includes the API key or text from the provider's response. */
 export class AIRewriteError extends SpeechError {
   constructor(message: string, readonly hint: string, status?: number) {
     super(message, status);

@@ -18,12 +18,9 @@ interface Attachment {
 }
 
 /**
- * One room per paired computer. The host is the user's OmniChat Bridge, phones are
- * OmniChat on their phone. The room never sees plaintext: it checks the room token
- * on the first message, then passes binary frames between host and phones, swapping
- * the peer id at the front so each side knows who a frame came from.
- *
- * Storage holds one row: the SHA-256 of the room token and when the room was last used.
+ * One room per paired computer, with the Bridge as host and the user's phones as peers. It never sees
+ * plaintext: it checks the room token on the first message, then forwards binary frames, swapping in
+ * the sender's peer id. Storage is one row, the token's SHA-256 and when the room was last used.
  */
 export class Room extends DurableObject<Env> {
   private rate = new Map<number, { second: number; count: number }>();

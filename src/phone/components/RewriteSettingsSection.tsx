@@ -20,7 +20,6 @@ export function RewriteSettingsSection({ config, onSave, onTest }: RewriteSettin
   const [status, setStatus] = useState('');
   const [pending, setPending] = useState(false);
 
-  // Model discovery state
   const [models, setModels] = useState<string[]>([]);
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState('');
@@ -32,7 +31,7 @@ export function RewriteSettingsSection({ config, onSave, onTest }: RewriteSettin
   const usingCustomModel = customModel.trim().length > 0;
   const effectiveModel = usingCustomModel ? customModel.trim() : model;
 
-  // Debounced model discovery after key entry or provider/endpoint change
+  // Fetch the model list shortly after the key, provider or endpoint changes.
   useEffect(() => {
     if (!canDiscover || !baseUrl.trim()) {
       setModels([]);
@@ -42,7 +41,7 @@ export function RewriteSettingsSection({ config, onSave, onTest }: RewriteSettin
     }
     setModelsLoading(true);
     setModelsError('');
-    // Preserve any saved model as an option before discovery completes
+    // Keep the saved model in the list while discovery is still running.
     const savedModel = config?.model?.trim();
     if (savedModel && !models.includes(savedModel)) {
       setModels(prev => [...prev, savedModel]);
@@ -112,7 +111,6 @@ export function RewriteSettingsSection({ config, onSave, onTest }: RewriteSettin
         <label htmlFor="ai-token">AI API key (if required)</label>
         <input id="ai-token" type="password" value={token} onChange={event => setToken(event.target.value)} autoComplete="off" spellCheck={false} />
 
-        {/* Model selection */}
         <label htmlFor="ai-model-select">AI model</label>
         <div className="model-field-group">
           {canDiscover && (

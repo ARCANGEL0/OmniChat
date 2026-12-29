@@ -18,7 +18,7 @@ afterAll(() => {
   beeperServer.stop();
 });
 
-/** The phone side, written against the shared protocol the app will use. */
+// Plays the phone with the same shared protocol code the app uses.
 async function connectPhone() {
   const ws = new WebSocket(roomUrl(relay.origin, keys.roomId, 'phone'));
   ws.binaryType = 'arraybuffer';

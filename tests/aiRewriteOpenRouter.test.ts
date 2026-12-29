@@ -19,13 +19,9 @@ function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
-/**
- * Emulates OpenRouter's documented behaviour for a free model with mandatory reasoning
- * (for example z-ai/glm-5.3:free, default effort "max"): reasoning tokens count against
- * max_tokens, and when the budget is spent on reasoning the reply is HTTP 200 with
- * finish_reason "length" and empty content. The short Test connection prompt needs little
- * reasoning; a real voice note with three context messages needs more.
- */
+// Fakes an OpenRouter free model with forced reasoning (like z-ai/glm-5.3:free, default effort "max").
+// Reasoning counts against max_tokens, and once it eats the budget the reply is a 200 with
+// finish_reason "length" and empty content. Test connection needs little reasoning, a real voice note more.
 function reasoningModel(reasoningNeeded: number) {
   return vi.fn(async (_url: string, init: RequestInit) => {
     const body = JSON.parse(init.body as string);

@@ -3,8 +3,8 @@ import { cleanup } from '@testing-library/react';
 
 afterEach(() => cleanup());
 
-// Node 26 exposes an unavailable built-in localStorage unless a storage file
-// is configured. Keep tests deterministic without touching production storage.
+// Node 26's built-in localStorage is unavailable unless a storage file is configured.
+// An in-memory one keeps tests deterministic and away from real storage.
 class MemoryStorage implements Storage {
   private values = new Map<string, string>();
   get length(): number { return this.values.size; }

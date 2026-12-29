@@ -12,10 +12,7 @@ import type { BeeperLiveEvent } from '../src/services/beeperTransport';
 
 const HOST_ID = 7;
 
-/**
- * An in-memory relay room with a Bridge in it. The phone side is the real RelayConnection;
- * the Bridge side is the real host Session answering with `answer`.
- */
+// An in-memory relay room. The phone side is the real RelayConnection, the Bridge a real host Session replying with answer().
 function world(secret = createPairingSecret()) {
   const keys = roomKeys(secret);
   const state = { hostOnline: true, beeper: 'ok' as BeeperStatus, authToken: keys.authToken, sockets: [] as FakeSocket[], subscriptions: 0 };

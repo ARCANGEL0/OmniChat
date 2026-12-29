@@ -59,10 +59,7 @@ export function voiceFooterPart(levels: number[] = [], recording = false): Image
 export const COMPOSER_IDLE = 'Tap to start recording';
 const MIC_INDENT = ' '.repeat(Math.ceil(30 / (getTextWidth(' ') || 5)));
 
-/**
- * The footer typebox: one closed frame with the mic drawn inside its left
- * edge. Only the text changes while listening, so updates stay in place.
- */
+/** Footer typebox with the mic drawn inside its left edge. Only the text changes while listening, so updates stay in place. */
 export function composerParts(recording = false): { mic: ImagePart; input(text?: string): TextContainerProperty } {
   return {
     mic: iconPart(recording ? 'micLive' : 'mic', 30, 'mic', 12, 256),

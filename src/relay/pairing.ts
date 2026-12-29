@@ -1,7 +1,7 @@
 import { randomBytes } from '@noble/ciphers/utils.js';
 import { fromBase32, toBase32 } from './bytes';
 
-/** The version in the prefix lets a later Bridge change the code format without confusing older apps. */
+// The version lets a later Bridge change the code format without confusing older apps.
 const PREFIX = 'omnichat-pair:v1:';
 const SECRET_LENGTH = 32;
 

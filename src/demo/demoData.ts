@@ -14,10 +14,8 @@ export interface DemoData {
   messages: any[];
 }
 
-/**
- * The cast used by the dev mock server and the in-app demo: three networks, a Media demo
- * chat with every attachment kind, Japanese text, reactions and a long history to page through.
- */
+// The cast for the dev mock server and the in-app demo: three networks, a Media demo chat
+// with every attachment kind, Japanese text, reactions and a long history to page through.
 export function demoData(): DemoData {
   const accounts = [
     { accountID: 'whatsapp-personal', network: 'WhatsApp', bridge: { id: 'local-whatsapp', provider: 'local', type: 'whatsapp' }, status: 'connected', user: { id: 'self-wa', fullName: 'Personal' } },

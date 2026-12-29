@@ -20,9 +20,8 @@ export interface BeeperEndpoint {
 }
 
 /**
- * Fetches a URL on the Beeper server the way the current connection needs. With a transport,
- * the path goes through it and the Bridge adds the token on the computer. Without one, the
- * token is added only for the server's own origin, never for a third-party URL.
+ * With a transport, the request goes through it and the Bridge adds the token on the computer.
+ * Without one, the token is only sent to the Beeper server's own origin, never to a third-party URL.
  */
 export function beeperFetch(config: BeeperEndpoint, url: string, init: RequestInit = {}, fetchImpl: typeof fetch = fetch): Promise<Response> {
   const root = config.baseUrl.replace(/\/v1\/?$/, '').replace(/\/$/, '');

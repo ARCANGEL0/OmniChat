@@ -1,5 +1,3 @@
-/* Conversation: header, bubbles, media, composer and viewer. Values come from tokens.css. */
-
 .conversation-shell { height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; background: var(--canvas); }
 .conversation-header {
   display: flex; align-items: center; gap: var(--space-2);
@@ -44,7 +42,6 @@
 .message-reactions { display: flex; gap: var(--space-1); flex-wrap: wrap; }
 .message-reaction { padding: 2px var(--space-2); border-radius: var(--radius-full); background: var(--surface); border: 1px solid var(--line); font-size: var(--text-caption); }
 
-/* Media */
 .media-image, .media-video { display: block; position: relative; padding: 0; border: 0; background: var(--surface); border-radius: calc(var(--radius-xl) - var(--space-1)); overflow: hidden; cursor: zoom-in; min-height: 0; }
 .media-image img, .media-video img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .media-sticker { background: transparent; cursor: default; }
@@ -64,7 +61,6 @@
 .view-once { color: var(--muted); }
 .view-once .media-chip-icon { background: var(--surface); color: var(--muted); }
 
-/* Audio player */
 .audio-player { display: flex; align-items: center; gap: var(--space-3); min-width: 240px; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1); }
 .audio-toggle { width: 40px; height: 40px; min-height: 40px; flex-shrink: 0; border: 0; border-radius: var(--radius-full); background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; padding: 0; }
 .audio-toggle svg { width: 18px; height: 18px; }
@@ -72,7 +68,6 @@
 .audio-track input[type='range'] { width: 100%; accent-color: var(--accent); margin: 0; height: 20px; }
 .audio-track .media-meta { display: flex; justify-content: space-between; }
 
-/* Composer */
 .composer { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom)); background: var(--canvas); border-top: 1px solid var(--line); }
 .composer-row { display: flex; align-items: flex-end; gap: var(--space-2); }
 .composer textarea {
@@ -90,7 +85,6 @@
 .reply-preview p { margin: 0; color: var(--muted); font-size: var(--text-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reply-clear { width: 32px; height: 32px; min-height: 32px; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--muted); }
 
-/* Full-screen media viewer */
 .media-viewer { position: fixed; inset: 0; z-index: 90; background: var(--void); display: grid; grid-template-rows: auto 1fr; animation: splash-in var(--fast) var(--ease); }
 .media-viewer header { display: flex; align-items: center; gap: var(--space-2); padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-2) var(--space-2); }
 .media-viewer header p { flex: 1; margin: 0; color: var(--muted); font-size: var(--text-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

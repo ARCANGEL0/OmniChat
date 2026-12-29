@@ -1,8 +1,5 @@
-/*
- * OmniChat phone theme: graphite surfaces with one warm amber accent.
- * Every colour, space, type step, radius and motion value lives here;
- * the other stylesheets only reference these properties.
- */
+/* Phone theme: graphite surfaces, one warm amber accent. Every colour, space, type step,
+   radius and motion value lives here; the other stylesheets only reference them. */
 :root {
   font-family: 'Manrope Variable', Manrope, ui-sans-serif, system-ui, sans-serif;
   color: #f4f4f5;
@@ -12,7 +9,6 @@
   -webkit-font-smoothing: antialiased;
   color-scheme: dark;
 
-  /* Colour */
   --void: #000;
   --canvas: #0b0b0c;
   --surface: #141416;
@@ -36,7 +32,6 @@
   --inset: rgba(0, 0, 0, .22);
   --shadow: 0 12px 40px rgba(0, 0, 0, .45);
 
-  /* Spacing: a 4px base */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -45,7 +40,6 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* Type: size / line height */
   --text-display: 28px;
   --text-title: 20px;
   --text-body: 16px;
@@ -54,7 +48,6 @@
   --leading-tight: 1.2;
   --leading-body: 1.45;
 
-  /* Radius */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -62,12 +55,10 @@
   --radius-full: 999px;
   --radius: var(--radius-lg);
 
-  /* Controls and bars */
   --control: 44px;
   --bar: 56px;
   --avatar: 48px;
 
-  /* Motion */
   --ease: cubic-bezier(.2, .8, .2, 1);
   --fast: 150ms;
   --slow: 220ms;
@@ -97,7 +88,6 @@ h2 { font-size: var(--text-title); line-height: var(--leading-tight); letter-spa
 .muted { color: var(--muted); }
 .tabular { font-variant-numeric: tabular-nums; }
 
-/* Shared buttons */
 .primary-button, .secondary-button, .quiet-button, .danger-button, .icon-button, .back-button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   border: 0; border-radius: var(--radius-md); font-weight: 700; font-size: var(--text-label);
@@ -119,7 +109,6 @@ h2 { font-size: var(--text-title); line-height: var(--leading-tight); letter-spa
 .icon-button:hover, .back-button:hover { background: var(--surface-hover); }
 .icon-button svg, .back-button svg { width: 22px; height: 22px; }
 
-/* Brand lockup */
 .omnichat-brand { display: flex; align-items: center; gap: var(--space-3); }
 .omnichat-brand.compact { gap: var(--space-2); }
 .brand-logo { flex-shrink: 0; image-rendering: pixelated; }

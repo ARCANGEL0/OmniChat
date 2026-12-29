@@ -10,7 +10,6 @@ export function modelsUrlFor(settings: AISettings): string {
     return base.replace(/\/v1\/messages\/?$/, '/v1/models');
   }
 
-  // OpenAI-compatible: replace /chat/completions with /models
   return base.replace(/\/chat\/completions\/?$/, '/models');
 }
 
@@ -22,7 +21,7 @@ export async function listAIModels(settings: AISettings): Promise<string[]> {
     if (settings.token.trim()) headers['x-api-key'] = settings.token.trim();
     headers['anthropic-version'] = '2023-06-01';
   } else if (settings.provider === 'ollama') {
-    // Ollama is keyless — no auth header
+    // Ollama takes no key
   } else if (settings.token.trim()) {
     headers.Authorization = `Bearer ${settings.token.trim()}`;
   }

@@ -17,7 +17,7 @@ interface SetupScreenProps {
   direct?: DirectConnect;
 }
 
-/** Links open in an in-app browser on the Even app, so the download address is plain text to copy. */
+// Links open in Even's in-app browser, so the download address is plain text to copy.
 const DOWNLOAD_ADDRESS = `${RELAY_ORIGIN.replace(/^https:\/\//, '')}/get`;
 
 export function SetupScreen({ initialError = '', onPair, onDemo, onScan = scanPairingCode, direct }: SetupScreenProps) {

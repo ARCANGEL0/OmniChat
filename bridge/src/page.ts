@@ -23,12 +23,8 @@ export interface PageActions {
 
 export const PAGE_PORT = 23380;
 
-/**
- * The Bridge's own page, on 127.0.0.1 only. It shows the pairing code, so every route
- * needs the per-install key and a loopback Host header: other sites in the browser can
- * neither read it directly nor through DNS rebinding.
- * Returns undefined when the port is taken, normally by a Bridge that is already running.
- */
+// Loopback only. It shows the pairing code, so every route needs the per-install key and a loopback Host
+// header, which keeps other sites out even through DNS rebinding. undefined if the port is taken (usually a running Bridge).
 export function startPage(key: string, actions: PageActions, port = PAGE_PORT): { url: string; stop(): void } | undefined {
   let pending: SignIn | undefined;
   let server: ReturnType<typeof Bun.serve>;

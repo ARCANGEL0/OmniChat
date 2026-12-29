@@ -9,10 +9,7 @@ export interface Peer {
 
 export type RelayErrorCode = 'unauthorized' | 'room-busy' | 'too-large' | 'rate-limited' | 'bad-request';
 
-/**
- * Plain JSON text frames between an end and the relay. Everything else is binary:
- * a 4-byte peer id followed by a sealed frame the relay can't read.
- */
+/** JSON text frames between an end and the relay. Binary frames are a 4-byte peer id plus a sealed frame the relay can't read. */
 export type RelayControl =
   | { type: 'auth'; token: string }
   | { type: 'ready'; you: number; peers: Peer[] }

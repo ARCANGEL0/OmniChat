@@ -27,13 +27,14 @@ const NO_SESSION = new Uint8Array(32);
 const CONTEXT = utf8ToBytes('omnichat/v1');
 
 /**
- * One end of an encrypted conversation between the phone and the Bridge.
+ * One end of the encrypted channel between the phone and the Bridge.
  *
- * Frame layout: version | kind | 24-byte nonce | XChaCha20-Poly1305(seq | content).
- * The phone opens every connection with a hello carrying a fresh nonce and the Bridge
- * answers with its own; the session id is the hash of both. Frames carry a sequence
- * number that must keep rising, so the relay can't replay, reorder or reflect frames,
- * and frames from an older connection fail to open in the new one.
+ * Frame: version | kind | 24-byte nonce | XChaCha20-Poly1305(seq | content)
+ *
+ * The phone opens each connection with a hello carrying a fresh nonce, the Bridge answers with
+ * its own, and the session id is the hash of both. Each direction has its own key and seq must
+ * keep rising, so the relay can't reflect, replay or reorder frames. Frames from an older
+ * connection won't open in the new one.
  */
 export class Session {
   ready = false;

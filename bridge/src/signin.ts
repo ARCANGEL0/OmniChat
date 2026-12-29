@@ -17,10 +17,7 @@ interface Metadata {
 /** Used when Beeper Desktop doesn't offer client registration. */
 const FALLBACK_CLIENT_ID = 'omnichat-bridge';
 
-/**
- * Beeper Desktop's OAuth 2.0 with PKCE, redirecting back to the Bridge's local page.
- * Beeper accepts any http://127.0.0.1 redirect, so no secret or hosted page is needed.
- */
+/** OAuth with PKCE against Beeper Desktop. Beeper accepts any http://127.0.0.1 redirect, so we need no client secret or hosted page. */
 export async function startSignIn(beeperUrl: string, redirectUri: string, clientId?: string): Promise<SignIn> {
   const metadata = (await (await fetch(`${beeperUrl}/.well-known/oauth-authorization-server`, { signal: AbortSignal.timeout(5_000) })).json()) as Metadata;
   const client = clientId ?? (await register(metadata, redirectUri)) ?? FALLBACK_CLIENT_ID;

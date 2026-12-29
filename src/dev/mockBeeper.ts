@@ -8,12 +8,9 @@ import { ASSET_TYPES, demoData } from '../demo/demoData';
 const ASSET_DIR = nodePath.resolve(__dirname, '../demo/assets');
 const STORY_TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.pdf': 'application/pdf' };
 
-/**
- * OMNICHAT_MOCK_STORY=<story.json> swaps the fixture for a curated cast, for
- * screenshots and videos. Times are given as minutesAgo so everything reads
- * as today; attachments named story://<file> are served from `assetDir`
- * (relative to the JSON file).
- */
+// OMNICHAT_MOCK_STORY=<story.json> swaps the fixture for a curated cast, for screenshots
+// and videos. Times are minutesAgo so everything reads as today. Attachment and avatar
+// files become mxc://story/<file> and are served from `assetDir`, relative to the JSON.
 function loadStory(file?: string) {
   if (!file) return undefined;
   const path = nodePath.resolve(file);
@@ -46,10 +43,8 @@ function loadStory(file?: string) {
   return { accounts, chats, messages, assetDir };
 }
 
-/**
- * OMNICHAT_MOCK_BEEPER=1 serves Beeper Desktop's API from the dev server, with the demo cast
- * (or OMNICHAT_MOCK_STORY) and the token `demo-token`.
- */
+// OMNICHAT_MOCK_BEEPER=1 serves Beeper Desktop's API from the dev server with the demo cast
+// (or OMNICHAT_MOCK_STORY's) and the token `demo-token`.
 export function mockBeeper(): Plugin {
   const story = loadStory(process.env.OMNICHAT_MOCK_STORY);
   const data = story ?? demoData();

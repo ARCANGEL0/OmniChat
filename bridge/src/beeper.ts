@@ -31,11 +31,7 @@ export class Beeper {
     }
   }
 
-  /**
-   * Beeper's live events (`message.upserted`, `chat.deleted`, ...) until the returned function is
-   * called. Reconnects on its own. `onLive` turns true once Beeper confirms the subscription and
-   * false whenever the socket closes, so the phone knows when it has to poll instead.
-   */
+  /** Beeper's live events until you call the returned stop function. Reconnects by itself; onLive(false) tells the phone to fall back to polling. */
   events(onEvent: (event: string) => void, onLive: (live: boolean) => void = () => {}): () => void {
     let ws: WebSocket | undefined;
     let stopped = false;
@@ -64,7 +60,6 @@ export class Beeper {
   }
 }
 
-/** The `type` of a message from Beeper's socket, or undefined if it isn't one. */
 function eventType(data: string): string | undefined {
   try {
     const type = JSON.parse(data)?.type;
@@ -74,7 +69,7 @@ function eventType(data: string): string | undefined {
   }
 }
 
-/** The phone needs the body and its type, not cookies or hop-by-hop headers. */
+/** The phone needs the body, its type and retry-after; cookies and hop-by-hop headers stay here. */
 export function keepHeaders(headers: Headers): Record<string, string> {
   const kept: Record<string, string> = {};
   for (const name of ['content-type', 'retry-after']) {
