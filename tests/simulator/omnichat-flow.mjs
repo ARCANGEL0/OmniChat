@@ -73,6 +73,9 @@ await input('click');
 await waitRoute('conversation', 'conversation');
 await input('context_menu');
 await waitMenuOpen();
+// Conversation menu: View message, Reply, Change app, Archive.
+await input('down');
+await input('down');
 await input('down');
 await input('click');
 await waitMenuClose();

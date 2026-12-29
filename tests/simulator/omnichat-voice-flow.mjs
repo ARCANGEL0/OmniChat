@@ -20,7 +20,7 @@ await input('down');await until('native render complete review upgraded');
 await input('click');await until('voice state rewriting');await until('native render complete rewriting rebuilt');await shot('voice-rewrite-loading');
 await until('voice state review');await until('native render complete review rebuilt');await wait(500);await shot('voice-rewrite');
 await shot('voice-review-actions');await input('click');await until('voice state idle');
-const sentResponse=await fetch(`${app}/v1/chats/japanese/messages`,{headers:{Authorization:'Bearer demo-token'}});
+const sentResponse=await fetch(`${app}/v1/chats/media-demo/messages`,{headers:{Authorization:'Bearer demo-token'}});
 const sentMessages=await sentResponse.json();
 if(sentMessages.items?.[0]?.text!=='This is a demo transcript, tidied up')throw new Error('corrected transcript was not sent');
 const errors=(await logs()).filter(e=>e.level==='error'||/uncaught|unhandled|render failed|Voice action failed/i.test(e.message));
