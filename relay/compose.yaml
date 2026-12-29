@@ -1,0 +1,47 @@
+# The relay and its own Cloudflare Tunnel. Put TUNNEL_TOKEN in .env next to this file, then:
+#   docker compose up -d --build
+# The relay sits on an internal network with no route out; only the tunnel container reaches the internet.
+
+x-logs: &logs
+  driver: json-file
+  options: { max-size: "5m", max-file: "3" }
+
+services:
+  relay:
+    build:
+      context: ..
+      dockerfile: relay/Dockerfile
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 64
+    environment:
+      RELAY_DOWNLOAD_URL: ${RELAY_DOWNLOAD_URL:-https://github.com/ARCANGEL0/OmniChat/releases/latest}
+      RELAY_PAUSED: ${RELAY_PAUSED:-0}
+    volumes:
+      - ./data:/data
+    networks: [inside]
+    logging: *logs
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?put the tunnel token in .env}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    depends_on: [relay]
+    networks: [inside, outside]
+    logging: *logs
+
+networks:
+  inside:
+    internal: true
+  outside: {}

@@ -7,7 +7,7 @@ export interface Peer {
   role: PeerRole;
 }
 
-export type RelayErrorCode = 'unauthorized' | 'room-busy' | 'too-large' | 'rate-limited' | 'bad-request';
+export type RelayErrorCode = 'unauthorized' | 'room-busy' | 'too-large' | 'rate-limited' | 'bad-request' | 'paused';
 
 /** JSON text frames between an end and the relay. Binary frames are a 4-byte peer id plus a sealed frame the relay can't read. */
 export type RelayControl =
