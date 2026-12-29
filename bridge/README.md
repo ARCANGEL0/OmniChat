@@ -1,6 +1,6 @@
 # OmniChat Bridge
 
-This is the bridge for the OmniChat relay, hosted to serve OmniChat on Even servers. It runs on the computer that has Beeper Desktop and connects it to OmniChat on your phone and Even G2, from home or anywhere else, with no ports to open and no VPN.
+This is the bridge for the OmniChat relay, which is hosted for OmniChat on Even Hub. It runs on the computer that has Beeper Desktop and connects it to OmniChat on your phone and Even G2, from home or anywhere else, with no ports to open and no VPN.
 
 You can also run the whole thing yourself: host the relay from `relay/`, put its address in `src/relay/origin.ts` and in the network whitelist in `app.json`, then build this Bridge (`bun run build`) and your own OmniChat `.ehpk` (`npm run pack`).
 
