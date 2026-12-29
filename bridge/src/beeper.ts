@@ -23,7 +23,8 @@ export class Beeper {
   async status(): Promise<BeeperStatus> {
     if (!this.token()) return 'signed-out';
     try {
-      const response = await fetch(`${this.baseUrl}/v1/info`, { headers: { Authorization: `Bearer ${this.token()}` }, signal: AbortSignal.timeout(5_000) });
+      // /v1/info answers without a token, so ask for something that needs one.
+      const response = await fetch(`${this.baseUrl}/v1/accounts`, { headers: { Authorization: `Bearer ${this.token()}` }, signal: AbortSignal.timeout(5_000) });
       if (response.status === 401 || response.status === 403) return 'signed-out';
       return response.ok ? 'ok' : 'unreachable';
     } catch {

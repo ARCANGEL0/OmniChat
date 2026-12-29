@@ -11,8 +11,9 @@ import type { BeeperLiveEvent, BeeperTransport } from './beeperTransport';
  * - `waiting`: in the room, but the Bridge on the computer isn't there.
  * - `ready`: requests go through.
  * - `unpaired`: the relay turned the pairing down; the user has to scan a new code.
+ * - `paused`: the relay's operator paused it; it keeps retrying until the relay is back.
  */
-export type RelayState = 'connecting' | 'waiting' | 'ready' | 'unpaired' | 'closed';
+export type RelayState = 'connecting' | 'waiting' | 'ready' | 'unpaired' | 'paused' | 'closed';
 
 interface Options {
   origin?: string;
@@ -134,8 +135,8 @@ export class RelayConnection implements BeeperTransport {
       if (this.ws !== ws) return;
       this.dropSocket();
       if (this.state === 'closed' || this.state === 'unpaired') return;
-      this.failPending(offline('Lost the connection to your computer.'));
-      this.setState('connecting');
+      this.failPending(this.state === 'paused' ? this.unavailable() : offline('Lost the connection to your computer.'));
+      if (this.state !== 'paused') this.setState('connecting');
       const delay = Math.min(30_000, (this.options.retryDelay ?? 1_000) * 2 ** this.attempts++);
       this.retryTimer = setTimeout(() => this.open(), delay * (0.8 + Math.random() * 0.4));
     };
@@ -157,6 +158,8 @@ export class RelayConnection implements BeeperTransport {
         this.live = false;
         this.failPending(offline('Your computer went offline.'));
         this.setState('waiting');
+      } else if (control?.type === 'error' && control.code === 'paused') {
+        this.setState('paused');
       } else if (control?.type === 'error' && control.code === 'unauthorized') {
         this.setState('unpaired');
         this.dropSocket();
@@ -226,6 +229,7 @@ export class RelayConnection implements BeeperTransport {
   private unavailable(): BeeperApiError {
     if (this.state === 'unpaired') return offline('This phone is no longer paired with your computer. Scan the pairing code in OmniChat Bridge again.');
     if (this.state === 'waiting') return offline('Your computer is offline. Open OmniChat Bridge on the computer that runs Beeper Desktop.');
+    if (this.state === 'paused') return offline('OmniChat’s relay is paused for maintenance. It reconnects on its own.');
     return offline('Can’t reach the OmniChat relay. Check your internet connection.');
   }
 

@@ -41,6 +41,6 @@ The flows verify network/chat/conversation navigation, archive and archive filte
 - Real microphone start/stop, denial, background/lock, recording cancellation, and voice-note playback on target networks.
 - Each configured STT preset/custom endpoint with the user's own credentials and network support.
 - Locked-phone beta build for at least five minutes; foreground restore and root exit behavior.
-- Wildcard/custom-origin and `workers.dev` relay behavior on the target Even App version.
+- Relay connection through `omni-relay.arcangelo.net` on the target Even App version, over Wi-Fi and mobile data.
 
 Hardware checks are not claimed by simulator verification. Public release and `1.0.0` require completing this checklist.

@@ -5,7 +5,7 @@ import { parseControl, readEnvelope, roomUrl, writeEnvelope } from '../../src/re
 import type { Beeper } from './beeper';
 import { handleRequest } from './handler';
 
-export type LinkState = 'connecting' | 'online' | 'offline' | 'unauthorized';
+export type LinkState = 'connecting' | 'online' | 'offline' | 'unauthorized' | 'paused';
 
 interface Options {
   origin: string;
@@ -73,7 +73,7 @@ export class RelayLink {
       if (this.ws !== ws) return;
       this.disconnect();
       if (!this.running || this.state === 'unauthorized') return;
-      this.setState('offline');
+      if (this.state !== 'paused') this.setState('offline');
       const delay = Math.min(60_000, (this.options.retryDelay ?? 1_000) * 2 ** this.attempts++);
       this.retryTimer = setTimeout(() => this.connect(), delay * (0.8 + Math.random() * 0.4));
     });
@@ -100,6 +100,8 @@ export class RelayLink {
         this.connected.get(control.peer)?.stopEvents?.();
         this.connected.delete(control.peer);
         this.onChange?.();
+      } else if (control?.type === 'error' && control.code === 'paused') {
+        this.setState('paused');
       } else if (control?.type === 'error' && control.code === 'unauthorized') {
         this.setState('unauthorized');
       }

@@ -57,6 +57,7 @@ describe('connection status', () => {
     expect(connectionStatus({ mode: 'relay', relay: 'ready', beeper: 'ok' }).tone).toBe('connected');
     expect(connectionStatus({ mode: 'relay', relay: 'ready', beeper: 'ok' }).notice).toBeUndefined();
     expect(connectionStatus({ mode: 'relay', relay: 'waiting' }).notice).toMatch(/computer is offline/i);
+    expect(connectionStatus({ mode: 'relay', relay: 'paused' })).toMatchObject({ tone: 'offline', label: 'Relay paused' });
     expect(connectionStatus({ mode: 'relay', relay: 'ready', beeper: 'signed-out' }).notice).toMatch(/sign in/i);
     expect(connectionStatus({ mode: 'demo' })).toMatchObject({ tone: 'connected', label: 'Demo' });
   });

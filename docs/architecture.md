@@ -29,6 +29,6 @@ Recording updates only the composer text container. Recorded/review states use f
 
 ## Relay and Bridge
 
-`src/relay/` is the shared protocol: pairing codes, HKDF room keys, the XChaCha20-Poly1305 session with handshake and sequence numbers, the message format and the relay wire format. `relay/` is the Cloudflare Worker with one SQLite-backed Durable Object room per paired computer; it forwards sealed frames between the Bridge and phones over hibernating WebSockets. `bridge/` is the Bun desktop app that holds the Beeper token and answers the phone's requests from Beeper Desktop.
+`src/relay/` is the shared protocol: pairing codes, HKDF room keys, the XChaCha20-Poly1305 session with handshake and sequence numbers, the message format and the relay wire format. `relay/` is a small Bun server, one room per paired computer, that forwards sealed frames between the Bridge and phones over WebSockets; it runs in a locked-down container behind a Cloudflare Tunnel. `bridge/` is the Bun desktop app that holds the Beeper token and answers the phone's requests from Beeper Desktop.
 
 In the app, `BeeperClient` and the media loaders use a `BeeperTransport` (`src/services/beeperTransport.ts`): `RelayConnection` in store builds, `createDemoTransport` for the demo, or direct HTTP in private builds. `netFetch` sends custom speech and AI endpoints through the Bridge.

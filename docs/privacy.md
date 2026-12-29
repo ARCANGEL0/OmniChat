@@ -1,10 +1,10 @@
 # Privacy
 
-OmniChat is a client for each user's own Beeper Desktop. The only server OmniChat runs is the relay that connects the phone to the user's computer, and it can't read what passes through it.
+OmniChat is a client for each user's own Beeper Desktop. The only server OmniChat runs is the relay that connects the phone to the user's computer, and it can't read what passes through it. It runs on our own server; Cloudflare carries the traffic to it through a tunnel and sees IP addresses, as for any website it serves.
 
 ## Data paths
 
-- Beeper chats and messages travel between OmniChat on the phone and OmniChat Bridge on the user's computer through the OmniChat relay, sealed with XChaCha20-Poly1305 under keys derived from the pairing code. The relay sees a room id, frame sizes and timing, and stores only a hash of the room's token and when it was last used. Rooms unused for 90 days are deleted.
+- Beeper chats and messages travel between OmniChat on the phone and OmniChat Bridge on the user's computer through the OmniChat relay, sealed with XChaCha20-Poly1305 under keys derived from the pairing code. The relay sees a room id, frame sizes and timing. It stores only a hash of the room id, a hash of the room's token and the day the room was last used, plus total traffic per day, and never writes down IP addresses. Rooms unused for 90 days are deleted.
 - The pairing code never passes through the relay: the phone reads it from the Bridge's screen. The Beeper access token stays on the computer.
 - Custom speech or AI endpoints, including a local Ollama, are called by the Bridge on the computer. Preset providers are called by the phone directly.
 - Private builds with direct mode talk to the configured Beeper Desktop URL instead.

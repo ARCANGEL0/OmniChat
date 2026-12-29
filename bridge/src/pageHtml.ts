@@ -91,7 +91,7 @@ export function pageHtml(key: string): string {
     let state;
     try { state = await (await call('/state')).json(); } catch { return pill('relay-pill', 'bad', 'Bridge stopped'); }
     const beeper = { ok: ['good', 'Beeper connected'], 'signed-out': ['wait', 'Beeper sign-in needed'], unreachable: ['bad', 'Beeper not running'] }[state.beeper];
-    const relay = { online: ['good', 'Relay online'], connecting: ['wait', 'Connecting to relay'], offline: ['bad', 'Relay offline, retrying'], unauthorized: ['bad', 'Relay refused this code'] }[state.relay];
+    const relay = { online: ['good', 'Relay online'], connecting: ['wait', 'Connecting to relay'], offline: ['bad', 'Relay offline, retrying'], unauthorized: ['bad', 'Relay refused this code'], paused: ['wait', 'Relay paused for maintenance, retrying'] }[state.relay];
     pill('beeper-pill', ...beeper);
     pill('relay-pill', ...relay);
     pill('phone-pill', state.phones ? 'good' : 'wait', state.phones ? 'Phone connected' : 'Waiting for your phone');

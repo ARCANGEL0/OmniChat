@@ -59,8 +59,9 @@ export function fakeBeeper(token: string) {
         const form = new URLSearchParams(requests.at(-1)!.body);
         return form.get('code') === 'good-code' && form.get('code_verifier') ? Response.json({ access_token: token }) : new Response('{"error":"invalid_grant"}', { status: 400 });
       }
-      if (request.headers.get('Authorization') !== `Bearer ${token}`) return new Response('{"error":"unauthorized"}', { status: 401 });
+      // Like the real Beeper Desktop: /v1/info is public, the rest needs the token.
       if (url.pathname === '/v1/info') return Response.json({ app: { name: 'Beeper Desktop' } });
+      if (request.headers.get('Authorization') !== `Bearer ${token}`) return new Response('{"error":"unauthorized"}', { status: 401 });
       if (url.pathname === '/v1/accounts') return Response.json([{ accountID: 'whatsapp', network: 'WhatsApp' }]);
       return new Response('{"error":"not found"}', { status: 404 });
     },

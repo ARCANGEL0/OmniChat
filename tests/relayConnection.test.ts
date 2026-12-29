@@ -15,7 +15,7 @@ const HOST_ID = 7;
 // An in-memory relay room. The phone side is the real RelayConnection, the Bridge a real host Session replying with answer().
 function world(secret = createPairingSecret()) {
   const keys = roomKeys(secret);
-  const state = { hostOnline: true, beeper: 'ok' as BeeperStatus, authToken: keys.authToken, sockets: [] as FakeSocket[], subscriptions: 0 };
+  const state = { hostOnline: true, beeper: 'ok' as BeeperStatus, authToken: keys.authToken, sockets: [] as FakeSocket[], subscriptions: 0, paused: false };
   let host = new Session(keys, 'host');
   let answer = (message: Extract<RelayMessage, { t: 'req' | 'fetch' }>): RelayMessage =>
     ({ t: 'res', id: message.id, status: 200, headers: { 'content-type': 'application/json' }, body: new TextEncoder().encode(JSON.stringify({ path: message.t === 'req' ? message.path : message.url, method: message.method })) });
@@ -40,6 +40,7 @@ function world(secret = createPairingSecret()) {
         if (data === 'ping') return this.deliver('pong');
         const control = JSON.parse(data);
         if (control.type === 'auth') {
+          if (state.paused) { this.deliver(JSON.stringify({ type: 'error', code: 'paused' })); return this.close(); }
           if (control.token !== state.authToken) { this.deliver(JSON.stringify({ type: 'error', code: 'unauthorized' })); return this.close(); }
           this.deliver(JSON.stringify({ type: 'ready', you: 1, peers: state.hostOnline ? [{ id: HOST_ID, role: 'host' }] : [] }));
         }
@@ -184,6 +185,18 @@ describe('RelayConnection', () => {
     await new Promise(resolve => setTimeout(resolve, 5));
     expect(w.state.subscriptions).toBe(2);
     expect(relay.live).toBe(true);
+  });
+
+  it('says the relay is paused, and comes back by itself once it is resumed', async () => {
+    const w = world();
+    w.state.paused = true;
+    const relay = track(w.connection({ hostWaitMs: 30 }));
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(relay.state).toBe('paused');
+    await expect(relay.request('/v1/accounts')).rejects.toMatchObject({ kind: 'offline', message: expect.stringMatching(/paused/i) });
+    w.state.paused = false;
+    await relay.ready();
+    expect(relay.state).toBe('ready');
   });
 
   it('stops and reports when the relay rejects the pairing', async () => {

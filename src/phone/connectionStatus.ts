@@ -17,6 +17,7 @@ export interface ConnectionStatus {
 export function connectionStatus(connection: Connection): ConnectionStatus {
   if (connection.mode !== 'relay') return { tone: 'connected', label: connection.mode === 'demo' ? 'Demo' : 'Connected' };
   if (connection.relay === 'unpaired') return { tone: 'offline', label: 'Pairing removed', notice: 'This phone is no longer paired. Unpair in Settings and scan the code in OmniChat Bridge again.' };
+  if (connection.relay === 'paused') return { tone: 'offline', label: 'Relay paused', notice: 'OmniChat’s relay is paused for maintenance. It reconnects on its own.' };
   if (connection.relay === 'waiting') return { tone: 'offline', label: 'Computer offline', notice: 'Your computer is offline. Open OmniChat Bridge on it to keep chatting.' };
   if (connection.relay !== 'ready') return { tone: 'waiting', label: 'Connecting…' };
   if (connection.beeper === 'signed-out') return { tone: 'offline', label: 'Beeper signed out', notice: 'Sign in to Beeper Desktop on the OmniChat Bridge page on your computer.' };
