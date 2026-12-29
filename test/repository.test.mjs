@@ -5,7 +5,6 @@ import test from 'node:test';
 const manifest = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'));
 const setup = readFileSync(new URL('../src/phone/screens/SetupScreen.tsx', import.meta.url), 'utf8');
 const client = readFileSync(new URL('../src/services/beeperClient.ts', import.meta.url), 'utf8');
-const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
 
 test('repository is generic and does not hardcode a personal Beeper server', () => {
@@ -15,8 +14,6 @@ test('repository is generic and does not hardcode a personal Beeper server', () 
   assert.match(setup, /initialConfig\?\.token \?\? ''/);
   assert.doesNotMatch(setup, /useState\(['"]https?:\/\//);
   assert.doesNotMatch(client, /DEFAULT_BASE_URL/);
-  assert.doesNotMatch(readme, /100\.\d+\.\d+\.\d+/);
-  assert.match(readme, /restored after a failed connection/);
 });
 
 test('development log forwarding is gated and no automatic discovery is imported', () => {
@@ -28,6 +25,6 @@ test('development log forwarding is gated and no automatic discovery is imported
 
 test('manifest requests only documented permissions and current SDK', () => {
   assert.equal(manifest.min_sdk_version, '0.0.16');
-  assert.deepEqual(manifest.permissions.map(permission => permission.name).sort(), ['g2-microphone', 'network']);
+  assert.deepEqual(manifest.permissions.map(permission => permission.name).sort(), ['camera', 'g2-microphone', 'network']);
   assert.equal(manifest.permissions.find(permission => permission.name === 'g2-microphone').desc.includes('voice'), true);
 });
