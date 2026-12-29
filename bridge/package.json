@@ -2,6 +2,7 @@
   "name": "omnichat-bridge",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Connects Beeper Desktop on your computer to OmniChat on your phone through an end-to-end encrypted relay",
   "scripts": {

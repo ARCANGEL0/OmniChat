@@ -28,3 +28,10 @@ test('manifest requests only documented permissions and current SDK', () => {
   assert.deepEqual(manifest.permissions.map(permission => permission.name).sort(), ['camera', 'g2-microphone', 'network']);
   assert.equal(manifest.permissions.find(permission => permission.name === 'g2-microphone').desc.includes('voice'), true);
 });
+
+test('setup guidance points to Beeper Desktop Settings → Integrations', () => {
+  const disclaimer = readFileSync(new URL('../src/components/Disclaimer.tsx', import.meta.url), 'utf8');
+  for (const content of [setup, disclaimer]) assert.match(content.replace(/\s+/g, ' '), /Settings → Integrations/);
+  assert.match(setup, /Allow connections/);
+  assert.match(setup, /Allow sensitive actions/);
+});

@@ -1,0 +1,15 @@
+Copyright (c) 2026 ARCANGEL0. All rights reserved.
+
+This repository holds the source code of OmniChat, OmniChat Bridge and the OmniChat relay. It is published so that anyone can read it and check what the software does.
+
+You may read the source code, and build and run it for your own personal, non-commercial use, for example to run your own relay and Bridge with your own OmniChat build.
+
+You may not copy, modify, publish, distribute, sublicense or sell this software or any part of it, or use it in another product or service, without written permission from the copyright holder.
+
+Third-party components keep their own licences:
+- the opus-encdec voice encoder (src/glasses/opus/), see public/licenses/opus-encdec.txt
+- the Noto fonts, see public/fonts/OFL-NotoEmoji.txt and public/fonts/OFL-NotoSansJP.txt
+- the Simple Icons logo paths, see public/licenses/SimpleIcons.txt
+- the packages listed in package.json, bridge/package.json and relay/package.json
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.

@@ -134,9 +134,9 @@ function DirectConnectPanel({ initialConfig, onConnect, initialError }: DirectCo
     <section className="setup-panel" aria-labelledby="direct-title">
       <h2 id="direct-title">Connect directly</h2>
       <ol className="setup-steps">
-        <li><span>Open <strong>Settings → Integrations</strong> and turn on <strong>Allow connections</strong>.<img src="/beeper-desktop-setup/01-integrations.png" alt="" loading="lazy" /></span></li>
-        <li><span>Under <strong>Approved connections</strong>, select <strong>+</strong>.<img src="/beeper-desktop-setup/02-approved-connections.png" alt="" loading="lazy" /></span></li>
-        <li><span>Create a token, then paste it below with the server URL.<img src="/beeper-desktop-setup/03-create-access-token.png" alt="" loading="lazy" /></span></li>
+        <li><span>Open <strong>Settings → Integrations</strong> and turn on <strong>Allow connections</strong>.</span></li>
+        <li><span>Under <strong>Approved connections</strong>, select <strong>+</strong>.</span></li>
+        <li><span>Create a token, then paste it below with the server URL.</span></li>
       </ol>
       <form onSubmit={submit} className="setup-form">
         <label htmlFor="beeper-url">Beeper server URL</label>
