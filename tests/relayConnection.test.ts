@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RelayConnection } from '../src/services/relayConnection';
 import { BeeperClient } from '../src/services/beeperClient';
 import { BeeperApiError } from '../src/services/beeperErrors';
@@ -132,8 +132,8 @@ describe('RelayConnection', () => {
     const w = world();
     w.state.hostOnline = false;
     const relay = track(w.connection({ hostWaitMs: 30 }));
+    await vi.waitFor(() => expect(relay.state).toBe('waiting'));
     await expect(relay.request('/v1/accounts')).rejects.toMatchObject({ kind: 'offline', message: expect.stringMatching(/computer/i) });
-    expect(relay.state).toBe('waiting');
   });
 
   it('says when Beeper Desktop is signed out on the Bridge', async () => {
@@ -150,8 +150,7 @@ describe('RelayConnection', () => {
     const relay = track(w.connection());
     await relay.ready();
     w.hostLeaves();
-    await new Promise(resolve => setTimeout(resolve, 5));
-    expect(relay.state).toBe('waiting');
+    await vi.waitFor(() => expect(relay.state).toBe('waiting'));
     w.hostJoins();
     await relay.ready();
     expect((await relay.request('/v1/info')).status).toBe(200);
@@ -163,27 +162,23 @@ describe('RelayConnection', () => {
     const events: BeeperLiveEvent[] = [];
     relay.onEvent(event => events.push(event));
     await relay.ready();
-    await new Promise(resolve => setTimeout(resolve, 5));
-    expect(w.state.subscriptions).toBe(1);
+    await vi.waitFor(() => expect(w.state.subscriptions).toBe(1));
     expect(relay.live).toBe(true);
-    w.emit({ type: 'message.upserted', seq: 3, ts: 1, chatID: 'c1', ids: ['m1'] });
     w.emit({ type: 'message.upserted' });
-    await new Promise(resolve => setTimeout(resolve, 5));
-    expect(events).toEqual([{ type: 'message.upserted', seq: 3, ts: 1, chatID: 'c1', ids: ['m1'] }]);
+    w.emit({ type: 'message.upserted', seq: 3, ts: 1, chatID: 'c1', ids: ['m1'] });
+    await vi.waitFor(() => expect(events).toEqual([{ type: 'message.upserted', seq: 3, ts: 1, chatID: 'c1', ids: ['m1'] }]));
   });
 
   it('stops counting on live events when the Bridge leaves, and asks again when it is back', async () => {
     const w = world();
     const relay = track(w.connection());
     await relay.ready();
-    await new Promise(resolve => setTimeout(resolve, 5));
+    await vi.waitFor(() => expect(w.state.subscriptions).toBe(1));
     w.hostLeaves();
-    await new Promise(resolve => setTimeout(resolve, 5));
-    expect(relay.live).toBe(false);
+    await vi.waitFor(() => expect(relay.live).toBe(false));
     w.hostJoins();
     await relay.ready();
-    await new Promise(resolve => setTimeout(resolve, 5));
-    expect(w.state.subscriptions).toBe(2);
+    await vi.waitFor(() => expect(w.state.subscriptions).toBe(2));
     expect(relay.live).toBe(true);
   });
 
@@ -191,10 +186,10 @@ describe('RelayConnection', () => {
     const w = world();
     w.state.paused = true;
     const relay = track(w.connection({ hostWaitMs: 30 }));
-    await new Promise(resolve => setTimeout(resolve, 20));
-    expect(relay.state).toBe('paused');
+    await vi.waitFor(() => expect(relay.state).toBe('paused'));
     await expect(relay.request('/v1/accounts')).rejects.toMatchObject({ kind: 'offline', message: expect.stringMatching(/paused/i) });
     w.state.paused = false;
+    await vi.waitFor(() => expect(relay.state).toBe('ready'));
     await relay.ready();
     expect(relay.state).toBe('ready');
   });
@@ -203,8 +198,7 @@ describe('RelayConnection', () => {
     const w = world();
     w.state.authToken = 'something-else';
     const relay = track(w.connection());
-    await new Promise(resolve => setTimeout(resolve, 20));
-    expect(relay.state).toBe('unpaired');
+    await vi.waitFor(() => expect(relay.state).toBe('unpaired'));
     expect(w.state.sockets).toHaveLength(1);
   });
 

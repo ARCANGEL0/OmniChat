@@ -117,8 +117,8 @@ describe('relay session', () => {
 
   it('splits large bodies into parts and puts them back together', () => {
     const { phone, host } = pair();
-    const body = new Uint8Array(700_000).map((_, i) => i % 251);
-    const frames = host.seal(body, 256 * 1024);
+    const body = new Uint8Array(70_000).map((_, i) => i % 251);
+    const frames = host.seal(body, 32 * 1024);
     expect(frames.length).toBe(3);
     const results = frames.map(frame => phone.open(frame));
     expect(results.slice(0, 2)).toEqual([{ type: 'pending' }, { type: 'pending' }]);
