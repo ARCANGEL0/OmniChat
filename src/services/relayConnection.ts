@@ -22,6 +22,12 @@ interface Options {
   retryDelay?: number;
   /** How long a request waits for the computer before giving up. */
   hostWaitMs?: number;
+  /**
+   * Pairing by code: the room only exists once the computer has typed the code in, so until the first
+   * handshake `unauthorized` means "not here yet" and the phone tries again every `codeRetryMs`.
+   */
+  waitForComputer?: boolean;
+  codeRetryMs?: number;
 }
 
 type Answer = Extract<RelayMessage, { t: 'res' }>;
@@ -39,6 +45,8 @@ export class RelayConnection implements BeeperTransport {
   private readonly keys: RoomKeys;
   private session: Session;
   private handshaken = false;
+  /** Set by the first handshake; from then on `unauthorized` really means unpaired. */
+  private paired = false;
   private ws?: WebSocket;
   private attempts = 0;
   private retryTimer?: ReturnType<typeof setTimeout>;
@@ -90,6 +98,25 @@ export class RelayConnection implements BeeperTransport {
         reject(this.unavailable());
       }, this.options.hostWaitMs ?? 10_000);
       this.waiters.add(waiter);
+    });
+  }
+
+  /** Resolves once the Bridge has answered, however long that takes; for pairing, where the user is typing. */
+  waitUntilReady(signal?: AbortSignal): Promise<void> {
+    if (this.state === 'ready') return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const aborted = () => reject(new DOMException('Aborted', 'AbortError'));
+      if (signal?.aborted) return aborted();
+      const stop = this.onChange(() => {
+        if (this.state === 'ready') {
+          stop();
+          resolve();
+        } else if (this.state === 'closed') {
+          stop();
+          reject(offline('OmniChat disconnected from your computer.'));
+        }
+      });
+      signal?.addEventListener('abort', () => { stop(); aborted(); }, { once: true });
     });
   }
 
@@ -161,6 +188,12 @@ export class RelayConnection implements BeeperTransport {
       } else if (control?.type === 'error' && control.code === 'paused') {
         this.setState('paused');
       } else if (control?.type === 'error' && control.code === 'unauthorized') {
+        if (this.options.waitForComputer && !this.paired) {
+          this.setState('waiting');
+          this.dropSocket();
+          this.retryTimer = setTimeout(() => this.open(), this.options.codeRetryMs ?? 3_000);
+          return;
+        }
         this.setState('unpaired');
         this.dropSocket();
         this.failAll(this.unavailable());
@@ -190,6 +223,7 @@ export class RelayConnection implements BeeperTransport {
         if (this.handshaken && this.state !== 'ready') {
           // The Bridge keeps the events coming until this phone leaves the room.
           this.send({ t: 'sub' });
+          this.paired = true;
           this.setState('ready');
           for (const waiter of this.waiters) waiter.resolve();
           this.waiters.clear();

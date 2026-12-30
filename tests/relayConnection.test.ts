@@ -84,7 +84,7 @@ function world(secret = createPairingSecret()) {
       host = new Session(keys, 'host');
       for (const socket of state.sockets) if (socket.readyState === 1) socket.deliver(JSON.stringify({ type: 'joined', peer: { id: HOST_ID, role: 'host' } }));
     },
-    connection(options: { hostWaitMs?: number } = {}) {
+    connection(options: { hostWaitMs?: number; waitForComputer?: boolean; codeRetryMs?: number } = {}) {
       return new RelayConnection(secret, { origin: 'https://relay.test', WebSocketImpl: FakeSocket as unknown as typeof WebSocket, retryDelay: 5, ...options });
     },
   };
@@ -200,6 +200,41 @@ describe('RelayConnection', () => {
     const relay = track(w.connection());
     await vi.waitFor(() => expect(relay.state).toBe('unpaired'));
     expect(w.state.sockets).toHaveLength(1);
+  });
+
+  it('waits for a computer that has not paired yet', async () => {
+    const w = world();
+    // Pairing by code: the room doesn't exist until the computer types the code in.
+    w.state.authToken = 'not-yet';
+    const relay = track(w.connection({ waitForComputer: true, codeRetryMs: 10 }));
+    await vi.waitFor(() => expect(relay.state).toBe('waiting'));
+    w.state.authToken = w.keys.authToken;
+    await relay.waitUntilReady();
+    expect(relay.state).toBe('ready');
+  });
+
+  it('treats unauthorized as unpaired once paired', async () => {
+    const w = world();
+    const relay = track(w.connection({ waitForComputer: true, codeRetryMs: 10 }));
+    await relay.waitUntilReady();
+    w.state.authToken = 'paired-again-elsewhere';
+    w.state.sockets.at(-1)!.close();
+    await vi.waitFor(() => expect(relay.state).toBe('unpaired'));
+  });
+
+  it('stops waiting when cancelled', async () => {
+    const w = world();
+    w.state.authToken = 'not-yet';
+    const relay = track(w.connection({ waitForComputer: true, codeRetryMs: 10 }));
+    const cancel = new AbortController();
+    const waiting = relay.waitUntilReady(cancel.signal);
+    await vi.waitFor(() => expect(relay.state).toBe('waiting'));
+    cancel.abort();
+    await expect(waiting).rejects.toMatchObject({ name: 'AbortError' });
+    relay.close();
+    const sockets = w.state.sockets.length;
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(w.state.sockets).toHaveLength(sockets);
   });
 
   it('calls custom endpoints through the Bridge', async () => {
