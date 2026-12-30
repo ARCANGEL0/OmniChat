@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { OmniChatBrand } from '../components/OmniChatBrand';
 import { RELAY_ORIGIN } from '../../relay/origin';
+import { createCodeSecret, typedCode } from '../../relay/pairing';
 import { scanPairingCode } from '../scanPairingCode';
 
 interface DirectConnect {
@@ -11,7 +12,10 @@ interface DirectConnect {
 interface SetupScreenProps {
   initialError?: string;
   onPair(code: string): Promise<void>;
+  /** Pairing by code: resolves once the computer has typed the code in and answered. */
+  onPairByCode(code: string, signal: AbortSignal): Promise<void>;
   onDemo(): Promise<void>;
+  createCode?(): string;
   onScan?(): Promise<string | undefined>;
   /** Private builds only: connect straight to a Beeper server URL. */
   direct?: DirectConnect;
@@ -20,36 +24,45 @@ interface SetupScreenProps {
 // Links open in Even's in-app browser, so the download address is plain text to copy.
 const DOWNLOAD_ADDRESS = `${RELAY_ORIGIN.replace(/^https:\/\//, '')}/get`;
 
-export function SetupScreen({ initialError = '', onPair, onDemo, onScan = scanPairingCode, direct }: SetupScreenProps) {
-  const [code, setCode] = useState('');
-  const [pending, setPending] = useState<'scan' | 'pair' | 'demo' | null>(null);
+const newCode = () => typedCode(createCodeSecret());
+
+export function SetupScreen({ initialError = '', onPair, onPairByCode, onDemo, onScan = scanPairingCode, createCode = newCode, direct }: SetupScreenProps) {
+  const [pending, setPending] = useState<'scan' | 'code' | 'demo' | null>(null);
+  const [shownCode, setShownCode] = useState('');
+  const cancelRef = useRef<AbortController | null>(null);
   const [error, setError] = useState(direct?.initialConfig ? '' : initialError);
   const [copied, setCopied] = useState(false);
   const [showDirect, setShowDirect] = useState(Boolean(direct?.initialConfig));
   const addressRef = useRef<HTMLTextAreaElement>(null);
 
-  async function run(kind: 'scan' | 'pair' | 'demo', action: () => Promise<void>) {
+  async function run(kind: 'scan' | 'code' | 'demo', action: () => Promise<void>) {
     setPending(kind);
     setError('');
     try {
       await action();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Pairing failed. Try again.');
+      if (!(reason instanceof DOMException && reason.name === 'AbortError')) {
+        setError(reason instanceof Error ? reason.message : 'Pairing failed. Try again.');
+      }
     } finally {
       setPending(null);
+      setShownCode('');
     }
   }
 
   const scan = () => run('scan', async () => {
     const scanned = await onScan();
-    if (!scanned) throw new Error('No pairing code found. Hold the phone steady with the whole code in view, or type it below.');
+    if (!scanned) throw new Error('No pairing code found. Hold the phone steady with the whole code in view.');
     await onPair(scanned);
   });
 
-  const pairTyped = (event: FormEvent) => {
-    event.preventDefault();
-    void run('pair', () => onPair(code));
-  };
+  const pairByCode = () => run('code', () => {
+    const code = createCode();
+    const cancel = new AbortController();
+    cancelRef.current = cancel;
+    setShownCode(code);
+    return onPairByCode(code, cancel.signal);
+  });
 
   function copyAddress() {
     // navigator.clipboard doesn't copy in the Even app's WebView; a selected textarea does.
@@ -72,24 +85,32 @@ export function SetupScreen({ initialError = '', onPair, onDemo, onScan = scanPa
         <ol className="setup-steps">
           <li><span>On the computer that runs <strong>Beeper Desktop</strong>, turn on <strong>Settings → Integrations → Allow connections</strong>.</span></li>
           <li>
-            <span>Download <strong>OmniChat Bridge</strong> on that computer and open it.
+            <span>Download <strong>OmniChat Bridge</strong> on that computer, extract it and run <strong>server.py</strong> (or double-click <strong>Start OmniChat Bridge</strong>).
               <textarea ref={addressRef} className="setup-address" readOnly rows={1} value={DOWNLOAD_ADDRESS} aria-label="Download address" onFocus={event => event.target.select()} />
               <button type="button" className="quiet-button" onClick={copyAddress}>{copied ? 'Copied' : 'Copy address'}</button>
             </span>
           </li>
-          <li><span>Sign in to Beeper on the page the Bridge opens, then scan the pairing code it shows.</span></li>
+          <li><span>In the Bridge, sign in to Beeper, then choose the same way to pair as here.</span></li>
         </ol>
-        <div className="form-actions">
-          <button type="button" className="primary-button wide" onClick={() => void scan()} disabled={pending !== null}>{pending === 'scan' ? 'Reading the code…' : 'Scan pairing code'}</button>
-        </div>
-        <form className="setup-form" onSubmit={pairTyped}>
-          <label htmlFor="pairing-code">Or type the code shown under it</label>
-          <input id="pairing-code" value={code} onChange={event => setCode(event.target.value)} placeholder="ABCD EFGH IJKL …" autoComplete="off" autoCapitalize="characters" spellCheck={false} />
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="form-actions">
-            <button type="submit" className="secondary-button" disabled={!code.trim() || pending !== null}>{pending === 'pair' ? 'Pairing…' : 'Pair'}</button>
+        {shownCode ? (
+          <div className="setup-form">
+            <p className="setup-code-hint">In OmniChat Bridge choose <strong>Pair by code</strong>, then type:</p>
+            <p className="setup-code" aria-label="Pairing code">
+              <span>{shownCode.slice(0, 14)}</span>
+              <span>{shownCode.slice(15)}</span>
+            </p>
+            <p className="setup-footnote" role="status">Waiting for your computer…</p>
+            <div className="form-actions">
+              <button type="button" className="quiet-button" onClick={() => cancelRef.current?.abort()}>Cancel</button>
+            </div>
           </div>
-        </form>
+        ) : (
+          <div className="form-actions">
+            <button type="button" className="primary-button wide" onClick={() => void scan()} disabled={pending !== null}>{pending === 'scan' ? 'Reading the code…' : 'Scan QR code'}</button>
+            <button type="button" className="secondary-button" onClick={() => void pairByCode()} disabled={pending !== null}>Pair with a code</button>
+          </div>
+        )}
+        {error && <p className="form-error" role="alert">{error}</p>}
         <p className="setup-footnote">Messages are encrypted between your phone and your computer. The relay that connects them can’t read them.</p>
       </section>
 

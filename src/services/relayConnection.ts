@@ -132,7 +132,7 @@ export class RelayConnection implements BeeperTransport {
   private async call(init: RequestInit, build: (encoded: Awaited<ReturnType<typeof encodeRequest>>) => Outgoing): Promise<Response> {
     const message = build(await encodeRequest(init));
     await this.ready();
-    if (message.t === 'req' && this.beeper === 'signed-out') throw offline('Sign in to Beeper Desktop on the OmniChat Bridge page on your computer.');
+    if (message.t === 'req' && this.beeper === 'signed-out') throw offline('Sign in to Beeper in OmniChat Bridge on your computer.');
     if (message.t === 'req' && this.beeper === 'unreachable') throw beeperNotRunning();
 
     const id = this.nextId++;
@@ -261,7 +261,7 @@ export class RelayConnection implements BeeperTransport {
   }
 
   private unavailable(): BeeperApiError {
-    if (this.state === 'unpaired') return offline('This phone is no longer paired with your computer. Scan the pairing code in OmniChat Bridge again.');
+    if (this.state === 'unpaired') return offline('This phone is no longer paired with your computer. Pair it again in OmniChat Bridge.');
     if (this.state === 'waiting') return offline('Your computer is offline. Open OmniChat Bridge on the computer that runs Beeper Desktop.');
     if (this.state === 'paused') return offline('OmniChat’s relay is paused for maintenance. It reconnects on its own.');
     return offline('Can’t reach the OmniChat relay. Check your internet connection.');

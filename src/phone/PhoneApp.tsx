@@ -35,6 +35,7 @@ interface PhoneAppProps {
   /** Private builds: offer the direct server form on the setup screen. */
   directConnect?: boolean;
   onPair?(code: string): Promise<void>;
+  onPairByCode?(code: string, signal: AbortSignal): Promise<void>;
   onDemo?(): Promise<void>;
   onConnect(baseUrl: string, token: string): Promise<boolean>;
   onLogout(): Promise<void>;
@@ -190,7 +191,8 @@ export function PhoneApp(props: PhoneAppProps) {
       },
     } : undefined;
     return <><SetupScreen initialError={props.startupError} direct={direct}
-      onPair={props.onPair ?? (async () => undefined)} onDemo={props.onDemo ?? (async () => undefined)} />{overlay}</>;
+      onPair={props.onPair ?? (async () => undefined)} onPairByCode={props.onPairByCode ?? (async () => undefined)}
+      onDemo={props.onDemo ?? (async () => undefined)} />{overlay}</>;
   }
 
   const handleTabChange = (tab: 'networks' | 'settings') => {

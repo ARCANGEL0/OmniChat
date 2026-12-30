@@ -142,7 +142,7 @@ describe('RelayConnection', () => {
     const relay = track(w.connection());
     await relay.ready();
     await expect(relay.request('/v1/accounts')).rejects.toBeInstanceOf(BeeperApiError);
-    await expect(relay.request('/v1/accounts')).rejects.toMatchObject({ kind: 'offline', message: expect.stringMatching(/sign in/i) });
+    await expect(relay.request('/v1/accounts')).rejects.toMatchObject({ kind: 'offline', message: 'Sign in to Beeper in OmniChat Bridge on your computer.' });
   });
 
   it('picks up again when the Bridge comes back', async () => {
@@ -220,6 +220,7 @@ describe('RelayConnection', () => {
     w.state.authToken = 'paired-again-elsewhere';
     w.state.sockets.at(-1)!.close();
     await vi.waitFor(() => expect(relay.state).toBe('unpaired'));
+    await expect(relay.request('/v1/info')).rejects.toMatchObject({ message: 'This phone is no longer paired with your computer. Pair it again in OmniChat Bridge.' });
   });
 
   it('stops waiting when cancelled', async () => {

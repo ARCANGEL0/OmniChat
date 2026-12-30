@@ -59,9 +59,9 @@ export default function App() {
   }, []);
 
   /** Joins the relay room for this pairing code. Data loads once the computer answers. */
-  const startRelay = useCallback((code: string): BeeperConfig => {
+  const startRelay = useCallback((code: string, options: { waitForComputer?: boolean } = {}): BeeperConfig => {
     stopRelay();
-    const relay = new RelayConnection(readPairingCode(code));
+    const relay = new RelayConnection(readPairingCode(code), options);
     relayRef.current = relay;
     relay.onChange(() => setConnection({ mode: 'relay', relay: relay.state, beeper: relay.beeper, live: relay.live }));
     relay.connect();
@@ -142,6 +142,21 @@ export default function App() {
       throw new Error(connectionErrorMessage(error));
     }
     await savePairingCode(code.trim());
+  }, [openPaired, startRelay, stopRelay]);
+
+  /** Pairing by code: the phone shows the code and waits, however long the user takes to type it on the computer. */
+  const handlePairByCode = useCallback(async (code: string, signal: AbortSignal) => {
+    const config = startRelay(code, { waitForComputer: true });
+    try {
+      await relayRef.current!.waitUntilReady(signal);
+      await openPaired(config);
+    } catch (error) {
+      stopRelay();
+      setConnection({ mode: 'none' });
+      if (error instanceof DOMException && error.name === 'AbortError') throw error;
+      throw new Error(connectionErrorMessage(error));
+    }
+    await savePairingCode(code);
   }, [openPaired, startRelay, stopRelay]);
 
   const handleDemo = useCallback(async () => {
@@ -243,6 +258,7 @@ export default function App() {
       connection={connection}
       directConnect={DIRECT_BUILD}
       onPair={handlePair}
+      onPairByCode={handlePairByCode}
       onDemo={handleDemo}
       onConnect={handleSaveSettings}
       onLogout={handleLogout}

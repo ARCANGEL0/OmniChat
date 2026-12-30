@@ -6,47 +6,91 @@ import { SetupScreen } from '../src/phone/screens/SetupScreen';
 import { PhoneApp } from '../src/phone/PhoneApp';
 import { connectionStatus, type Connection } from '../src/phone/connectionStatus';
 
+const CODE = 'MRSW-MZ3I-NFVG-W3DN-NZXX-A4LS';
+const never = () => new Promise<void>(() => undefined);
+
 describe('pairing setup', () => {
-  it('pairs with a typed code', async () => {
-    const onPair = vi.fn().mockResolvedValue(undefined);
-    render(<SetupScreen onPair={onPair} onDemo={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText(/type the code/i), { target: { value: 'abcd efgh' } });
-    fireEvent.click(screen.getByRole('button', { name: /^pair$/i }));
-    await waitFor(() => expect(onPair).toHaveBeenCalledWith('abcd efgh'));
+  it('pairs with a code shown on the phone', () => {
+    const onPairByCode = vi.fn(never);
+    render(<SetupScreen onPair={vi.fn()} onPairByCode={onPairByCode} onDemo={vi.fn()} createCode={() => CODE} />);
+    fireEvent.click(screen.getByRole('button', { name: /pair with a code/i }));
+    const code = screen.getByLabelText('Pairing code');
+    expect(code).toHaveTextContent('MRSW-MZ3I-NFVG');
+    expect(code).toHaveTextContent('W3DN-NZXX-A4LS');
+    expect(screen.getByRole('status')).toHaveTextContent('Waiting for your computer…');
+    expect(onPairByCode).toHaveBeenCalledWith(CODE, expect.any(AbortSignal));
+  });
+
+  it('cancels a code pairing', async () => {
+    let signal: AbortSignal | undefined;
+    const onPairByCode = vi.fn((_code: string, given: AbortSignal) => {
+      signal = given;
+      return new Promise<void>((_, reject) => given.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))));
+    });
+    render(<SetupScreen onPair={vi.fn()} onPairByCode={onPairByCode} onDemo={vi.fn()} createCode={() => CODE} />);
+    fireEvent.click(screen.getByRole('button', { name: /pair with a code/i }));
+    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    expect(signal?.aborted).toBe(true);
+    expect(await screen.findByRole('button', { name: /pair with a code/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Pairing code')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows why a code pairing failed', async () => {
+    const onPairByCode = vi.fn().mockRejectedValue(new Error('Can’t reach the OmniChat relay. Check your internet connection.'));
+    render(<SetupScreen onPair={vi.fn()} onPairByCode={onPairByCode} onDemo={vi.fn()} createCode={() => CODE} />);
+    fireEvent.click(screen.getByRole('button', { name: /pair with a code/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Can’t reach the OmniChat relay.');
+    expect(screen.getByRole('button', { name: /pair with a code/i })).toBeInTheDocument();
+  });
+
+  it('no longer asks the phone to type a code', () => {
+    render(<SetupScreen onPair={vi.fn()} onPairByCode={vi.fn()} onDemo={vi.fn()} />);
+    expect(screen.queryByLabelText(/type the code/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /code/i })).not.toBeInTheDocument();
+  });
+
+  it('makes a fresh 24-character code each time', () => {
+    const onPairByCode = vi.fn(never);
+    render(<SetupScreen onPair={vi.fn()} onPairByCode={onPairByCode} onDemo={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /pair with a code/i }));
+    expect(onPairByCode.mock.calls[0][0]).toMatch(/^([A-Z2-7]{4}-){5}[A-Z2-7]{4}$/);
   });
 
   it('pairs with a scanned code', async () => {
     const onPair = vi.fn().mockResolvedValue(undefined);
-    render(<SetupScreen onPair={onPair} onDemo={vi.fn()} onScan={async () => 'omnichat-pair:v1:CODE'} />);
-    fireEvent.click(screen.getByRole('button', { name: /scan pairing code/i }));
+    render(<SetupScreen onPair={onPair} onPairByCode={vi.fn()} onDemo={vi.fn()} onScan={async () => 'omnichat-pair:v1:CODE'} />);
+    fireEvent.click(screen.getByRole('button', { name: /scan qr code/i }));
     await waitFor(() => expect(onPair).toHaveBeenCalledWith('omnichat-pair:v1:CODE'));
   });
 
-  it('explains a scan that found no code, and pairing errors', async () => {
-    const onPair = vi.fn().mockRejectedValue(new Error('That is not an OmniChat pairing code'));
-    render(<SetupScreen onPair={onPair} onDemo={vi.fn()} onScan={async () => undefined} />);
-    fireEvent.click(screen.getByRole('button', { name: /scan pairing code/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/no pairing code found/i);
-    fireEvent.change(screen.getByLabelText(/type the code/i), { target: { value: 'nope' } });
-    fireEvent.click(screen.getByRole('button', { name: /^pair$/i }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('That is not an OmniChat pairing code'));
+  it('explains a scan that found no code', async () => {
+    render(<SetupScreen onPair={vi.fn()} onPairByCode={vi.fn()} onDemo={vi.fn()} onScan={async () => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: /scan qr code/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pairing code found. Hold the phone steady with the whole code in view.');
+  });
+
+  it('tells the computer side what to do', () => {
+    render(<SetupScreen onPair={vi.fn()} onPairByCode={vi.fn()} onDemo={vi.fn()} />);
+    expect(screen.getByText(/extract it and run/i)).toHaveTextContent('Download OmniChat Bridge on that computer, extract it and run server.py (or double-click Start OmniChat Bridge).');
+    expect(screen.getByText(/sign in to Beeper, then choose/i)).toHaveTextContent('In the Bridge, sign in to Beeper, then choose the same way to pair as here.');
   });
 
   it('opens the demo', async () => {
     const onDemo = vi.fn().mockResolvedValue(undefined);
-    render(<SetupScreen onPair={vi.fn()} onDemo={onDemo} />);
+    render(<SetupScreen onPair={vi.fn()} onPairByCode={vi.fn()} onDemo={onDemo} />);
     fireEvent.click(screen.getByRole('button', { name: /try the demo/i }));
     await waitFor(() => expect(onDemo).toHaveBeenCalled());
   });
 
   it('hides the direct server form unless the build offers it', () => {
-    render(<SetupScreen onPair={vi.fn()} onDemo={vi.fn()} />);
+    render(<SetupScreen onPair={vi.fn()} onPairByCode={vi.fn()} onDemo={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /connect to a beeper server directly/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/beeper server url/i)).not.toBeInTheDocument();
   });
 
   it('shows the download address to copy, not a link', () => {
-    render(<SetupScreen onPair={vi.fn()} onDemo={vi.fn()} />);
+    render(<SetupScreen onPair={vi.fn()} onPairByCode={vi.fn()} onDemo={vi.fn()} />);
     expect(screen.getByLabelText('Download address')).toHaveValue('omni-relay.arcangelo.net/get');
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
@@ -58,25 +102,24 @@ describe('connection status', () => {
     expect(connectionStatus({ mode: 'relay', relay: 'ready', beeper: 'ok' }).notice).toBeUndefined();
     expect(connectionStatus({ mode: 'relay', relay: 'waiting' }).notice).toMatch(/computer is offline/i);
     expect(connectionStatus({ mode: 'relay', relay: 'paused' })).toMatchObject({ tone: 'offline', label: 'Relay paused' });
-    expect(connectionStatus({ mode: 'relay', relay: 'ready', beeper: 'signed-out' }).notice).toMatch(/sign in/i);
+    expect(connectionStatus({ mode: 'relay', relay: 'ready', beeper: 'signed-out' }).notice).toBe('Sign in to Beeper in OmniChat Bridge on your computer.');
     expect(connectionStatus({ mode: 'demo' })).toMatchObject({ tone: 'connected', label: 'Demo' });
   });
 
   it('keeps a first pairing on the setup screen and shows why it failed', async () => {
     function Harness() {
       const [connection, setConnection] = useState<Connection>({ mode: 'none' });
-      const onPair = async () => {
+      const onPairByCode = async () => {
         setConnection({ mode: 'relay', relay: 'waiting' });
         await new Promise(resolve => setTimeout(resolve, 20));
         setConnection({ mode: 'none' });
         throw new Error('Your computer is offline.');
       };
       return <PhoneApp isLoading={false} isAuthenticated={false} accounts={[]} chats={[]} apiConfig={null} speechConfig={null}
-        connection={connection} onPair={onPair} onConnect={vi.fn()} onLogout={vi.fn()} onSaveSpeech={vi.fn()} />;
+        connection={connection} onPairByCode={onPairByCode} onConnect={vi.fn()} onLogout={vi.fn()} onSaveSpeech={vi.fn()} />;
     }
     render(<Harness />);
-    fireEvent.change(screen.getByLabelText(/type the code/i), { target: { value: 'abcd efgh' } });
-    fireEvent.click(screen.getByRole('button', { name: /^pair$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /pair with a code/i }));
     expect(screen.queryByRole('heading', { name: /waiting for your computer/i })).not.toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent('Your computer is offline.');
   });
@@ -86,6 +129,6 @@ describe('connection status', () => {
       startupError="Your computer is offline." connection={{ mode: 'relay', relay: 'waiting' }} onConnect={vi.fn()} onLogout={vi.fn()} onSaveSpeech={vi.fn()} />);
     expect(screen.getByRole('heading', { name: /waiting for your computer/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /unpair this phone/i })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /scan pairing code/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /scan qr code/i })).not.toBeInTheDocument();
   });
 });
