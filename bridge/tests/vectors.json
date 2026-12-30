@@ -1,0 +1,130 @@
+{
+  "base32": [
+    {
+      "hex": "",
+      "text": ""
+    },
+    {
+      "hex": "07",
+      "text": "A4"
+    },
+    {
+      "hex": "0708090a0b",
+      "text": "A4EASCQL"
+    },
+    {
+      "hex": "0708090a0b0c0d0e0f101112131415",
+      "text": "A4EASCQLBQGQ4DYQCEJBGFAV"
+    },
+    {
+      "hex": "0708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526",
+      "text": "A4EASCQLBQGQ4DYQCEJBGFAVCYLRQGI2DMOB2HQ7EAQSEIZEEUTA"
+    }
+  ],
+  "roomKeys": [
+    {
+      "secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "roomId": "1878da193b1cdf0035c6c42168ec95a7",
+      "authToken": "8ed60417666e860edbb1d6c3bd8dca91f6e5a965a5fa80f5f4a125d454f72837",
+      "phoneKey": "43d7327f2a44289c373f201ff613db937d3a3a45ece2bc20731b7fc301a86680",
+      "hostKey": "892161efb9da89cb9cbb59eda203cb177d02ea71a893661dbfb94ad3f23d83ed"
+    },
+    {
+      "secret": "6465666768696a6b6c6d6e6f707172",
+      "roomId": "00010a9348a34246ba41e715b23e80fc",
+      "authToken": "6c9e507722bcd79ccb096317a54c6c4a0fd8210cd6c8568c5a89701100044279",
+      "phoneKey": "670ba5f164c2d05c73e471dd4109b0cf7544cab5d169b2e12d6368a07c9184c1",
+      "hostKey": "f2ffb9e9931afc97efc69a365470569a001da6343a56d66806a7e2caf7949480"
+    }
+  ],
+  "pairing": [
+    {
+      "secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "qr": "omnichat-pair:v1:AAAQEAYEAUDAOCAJBIFQYDIOB4IBCEQTCQKRMFYYDENBWHA5DYPQ",
+      "typed": "AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B4IB-CEQT-CQKR-MFYY-DENB-WHA5-DYPQ"
+    },
+    {
+      "secret": "6465666768696a6b6c6d6e6f707172",
+      "qr": "omnichat-pair:v1:MRSWMZ3INFVGW3DNNZXXA4LS",
+      "typed": "MRSW-MZ3I-NFVG-W3DN-NZXX-A4LS"
+    }
+  ],
+  "messages": [
+    {
+      "message": {
+        "t": "req",
+        "id": 7,
+        "method": "POST",
+        "path": "/v1/chats?limit=2",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": "7b2261223a317d"
+      },
+      "encoded": "0000006b7b2274223a22726571222c226964223a372c226d6574686f64223a22504f5354222c2270617468223a222f76312f63686174733f6c696d69743d32222c2268656164657273223a7b22636f6e74656e742d74797065223a226170706c69636174696f6e2f6a736f6e227d7d7b2261223a317d"
+    },
+    {
+      "message": {
+        "t": "res",
+        "id": 7,
+        "status": 204,
+        "headers": {}
+      },
+      "encoded": "0000002c7b2274223a22726573222c226964223a372c22737461747573223a3230342c2268656164657273223a7b7d7d"
+    },
+    {
+      "message": {
+        "t": "status",
+        "beeper": "ok",
+        "live": true
+      },
+      "encoded": "000000287b2274223a22737461747573222c22626565706572223a226f6b222c226c697665223a747275657d"
+    },
+    {
+      "message": {
+        "t": "sub"
+      },
+      "encoded": "0000000b7b2274223a22737562227d"
+    },
+    {
+      "message": {
+        "t": "event",
+        "body": ""
+      },
+      "encoded": "0000000d7b2274223a226576656e74227d"
+    }
+  ],
+  "envelopes": [
+    {
+      "peer": 0,
+      "frame": "090a0b0c0d",
+      "encoded": "00000000090a0b0c0d"
+    },
+    {
+      "peer": 7,
+      "frame": "090a0b0c0d",
+      "encoded": "00000007090a0b0c0d"
+    },
+    {
+      "peer": 4294967295,
+      "frame": "090a0b0c0d",
+      "encoded": "ffffffff090a0b0c0d"
+    }
+  ],
+  "xchacha": {
+    "key": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+    "nonce": "2122232425262728292a2b2c2d2e2f303132333435363738",
+    "aad": "6f6d6e69636861742f76322074657374",
+    "plaintext": "68656c6c6f2066726f6d207468652070686f6e65",
+    "sealed": "aee572e4446dd3af3136c5e905259b2b6fe78dc5a771cf5e1c5c1cf6a8a8e2e92d2bc0cc"
+  },
+  "sessionKeys": {
+    "secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "shared": "c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7",
+    "phonePublic": "28292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344454647",
+    "hostPublic": "505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f",
+    "sessionId": "7050e3edfd8cb0e10db7c124288d4483ed0b11f19536cde3f6d2dc0d141d5b81",
+    "phoneToHost": "8d131559c643eb1306f1156e0cf556873838f0661a1ac4bbe059952238a0478e",
+    "hostToPhone": "8f40592b7434a4fce6abe4e062547dc59454bd05745870887227a8e2188b0a18"
+  }
+}
