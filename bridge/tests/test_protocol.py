@@ -139,7 +139,6 @@ class CryptoVectorTests(unittest.TestCase):
         )
         self.assertEqual(sealed.hex(), v["sealed"])
 
-    @unittest.skipUnless(importlib.util.find_spec("omnichat_bridge.session"), "session.py arrives in the next task")
     def test_session_keys(self):
         from omnichat_bridge.session import derive_session_keys
 
