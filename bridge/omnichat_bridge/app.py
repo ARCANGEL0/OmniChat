@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import dataclasses
 import os
 import socket
@@ -23,6 +24,8 @@ from .ui import NoTerminal, PlainLog, Prompter, StatusPanel, TerminalPrompter, i
 LOCK_PORT = 23380
 #: How long to wait for a phone after a typed code before suggesting a typo.
 CODE_WAIT = 60
+#: How long a closing link may take before it is cut off.
+STOP_WAIT = 5
 
 PAIR_CHOICES = [
     ("qr", "Pair by QR code", "Choose the same in OmniChat."),
@@ -62,9 +65,16 @@ class Bridge:
         self._running = asyncio.ensure_future(self.link.run())
 
     async def stop(self) -> None:
-        if self.link is not None:
-            self.link.stop()
-            await asyncio.wait_for(asyncio.shield(self._running), 5)
+        if self.link is None:
+            return
+        self.link.stop()
+        try:
+            await asyncio.wait_for(asyncio.shield(self._running), STOP_WAIT)
+        except asyncio.TimeoutError:
+            # Still dialling a relay that doesn't answer: give up on it rather than hang.
+            self._running.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._running
 
     async def pair(self, mode: str) -> None:
         """Pairs a phone by QR or by code and returns once it has connected."""
@@ -73,7 +83,13 @@ class Bridge:
             self.settings = await pair(mode, self.settings, self.prompter, self.directory)
             self.start()
             self.prompter.say("Waiting for your phone…")
-            if await wait_for_phone(self.link, CODE_WAIT if mode == "code" else None):
+            while not await wait_for_phone(self.link, CODE_WAIT if mode == "code" else None):
+                if self.link.reached_relay:
+                    break
+                # Nothing to do with the code: keep it, and pair as soon as the relay is back.
+                reason = self.link.last_error or "no answer yet"
+                self.prompter.say(f"Can't reach the OmniChat relay ({reason}). Check this computer's internet connection; I'll keep trying.", "warn")
+            else:
                 self.prompter.say("Paired. Your phone is connected.", "ok")
                 return
             self.prompter.say("No phone showed up with that code yet. Check it and try again.", "warn")
@@ -171,7 +187,7 @@ async def keep_running(bridge: Bridge) -> None:
     prompter = bridge.prompter
     while True:
         panel = StatusPanel(getattr(prompter, "console", None))
-        bridge.on_change = lambda: panel.update(bridge.link.state, bridge.link.beeper_status, bridge.link.phones)
+        bridge.on_change = lambda: panel.update(bridge.link.state, bridge.link.beeper_status, bridge.link.phones, bridge.link.last_error)
         bridge.on_change()
         try:
             if not await enter_pressed():
@@ -209,7 +225,10 @@ def log_changes(bridge: Bridge) -> None:
 
     def changed() -> None:
         link = bridge.link
-        for key, value in (("Relay", relay_words.get(link.state, link.state)), ("Beeper", link.beeper_status), ("Phones connected", link.phones)):
+        relay = relay_words.get(link.state, link.state)
+        if link.state == "offline" and link.last_error:
+            relay = f"{relay} ({link.last_error})"
+        for key, value in (("Relay", relay), ("Beeper", link.beeper_status), ("Phones connected", link.phones)):
             if value is not None and shown.get(key) != value:
                 shown[key] = value
                 bridge.prompter.say(f"{key}: {value}")

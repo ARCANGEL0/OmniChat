@@ -11,6 +11,7 @@ Pythons understand, so someone with an old Python gets a clear sentence instead 
 
 import hashlib
 import shutil
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -19,8 +20,10 @@ MIN_PYTHON = (3, 9)
 HERE = Path(__file__).resolve().parent
 ENV_DIR = HERE / ".omnichat-env"
 REQUIREMENTS = HERE / "requirements.txt"
-LIBRARIES = ("PyNaCl", "websockets", "rich", "questionary", "segno")
+LIBRARIES = ("PyNaCl", "websockets", "rich", "questionary", "segno", "certifi")
 PYTHON_DOWNLOAD = "https://www.python.org/downloads/"
+# The port omnichat_bridge.app holds while the Bridge runs; held here too while setting up.
+LOCK_PORT = 23380
 OFFLINE_SIGNS = ("NewConnectionError", "Temporary failure in name resolution", "Failed to establish a new connection",
                  "Name or service not known", "nodename nor servname", "getaddrinfo failed", "ConnectTimeoutError")
 
@@ -46,17 +49,21 @@ def requirements_hash(requirements):
 
 
 def needs_install(env_dir, requirements):
-    """True until an install finished for exactly these requirements."""
+    """True until an install finished for exactly these requirements, and again if its Python went away."""
     try:
-        return (env_dir / ".ready").read_text().strip() != requirements_hash(requirements)
+        finished = (env_dir / ".ready").read_text().strip() == requirements_hash(requirements)
     except OSError:
         return True
+    return not finished or not env_python(env_dir).exists()
 
 
 def install(env_dir, requirements, run=subprocess.run):
     # A folder left by a first run that was stopped halfway may be broken; build it again.
     if env_dir.exists():
-        shutil.rmtree(env_dir)
+        try:
+            shutil.rmtree(env_dir)
+        except OSError:
+            raise SetupError("Couldn't clear the old .omnichat-env folder next to server.py. Delete it yourself and start again.") from None
     print("Getting OmniChat Bridge ready (first run only)...", flush=True)
 
     made = run([sys.executable, "-m", "venv", str(env_dir)], capture_output=True, text=True)
@@ -83,6 +90,18 @@ def install(env_dir, requirements, run=subprocess.run):
     print("This only happens once.", flush=True)
 
 
+def hold_lock(port):
+    lock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+        lock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+    try:
+        lock.bind(("127.0.0.1", port))
+    except OSError:
+        lock.close()
+        return None
+    return lock
+
+
 def last_line(text):
     lines = text.strip().splitlines()
     return lines[-1] if lines else "no details"
@@ -103,6 +122,11 @@ def main(argv):
         from omnichat_bridge.app import main as run_bridge
         return run_bridge(argv)
 
+    # A second launch while the first is still setting up must not tear down the folder it is building.
+    lock = hold_lock(LOCK_PORT)
+    if lock is None:
+        print("OmniChat Bridge is already running.")
+        return 1
     try:
         if needs_install(ENV_DIR, REQUIREMENTS):
             install(ENV_DIR, REQUIREMENTS)
@@ -112,6 +136,9 @@ def main(argv):
     except KeyboardInterrupt:
         print("\nStopped. Run it again to finish setting up.")
         return 130
+    finally:
+        # The Bridge itself takes the lock over as it starts.
+        lock.close()
     if "--install-only" in argv:
         return 0
 

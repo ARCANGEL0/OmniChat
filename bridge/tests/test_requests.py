@@ -76,6 +76,11 @@ class RequestTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response["status"], 502)
         self.assertEqual(response["headers"]["x-omnichat-error"], "endpoint-unreachable")
 
+    async def test_refuses_headers_with_line_breaks(self):
+        message = {"t": "req", "id": 11, "method": "GET", "path": "/v1/info", "headers": {"X-Note": "a\r\nInjected: 1"}}
+        response = await handle_request(message, self.beeper)
+        self.assertEqual(response["status"], 403)
+
     async def test_refuses_unknown_methods(self):
         response = await handle_request({"t": "req", "id": 10, "method": "TRACE", "path": "/v1/info"}, self.beeper)
         self.assertEqual(response["status"], 403)

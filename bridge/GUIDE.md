@@ -25,7 +25,7 @@ To check, open a terminal and type `python3 --version` (on Windows, `py --versio
 1. Download `OmniChat-Bridge-<version>.zip` from the [latest release](https://github.com/ARCANGEL0/OmniChat/releases/latest) and extract it anywhere you like.
 2. Start it:
    - **Windows:** double-click **Start OmniChat Bridge.bat**. If Windows asks, choose **More info**, then **Run anyway**.
-   - **macOS:** double-click **Start OmniChat Bridge.command**. The first time, right-click it and choose **Open**, because it isn't from the App Store.
+   - **macOS:** double-click **Start OmniChat Bridge.command**. The first time, macOS may say it can't check the developer, because it isn't from the App Store: open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. (On macOS 14 and older, right-click it and choose **Open**.) Or skip the launcher and run `python3 server.py` in Terminal.
    - **Linux, or any terminal:** open the folder in a terminal and run `python3 server.py`.
 
 The first start takes about half a minute: it puts the few libraries it needs (PyNaCl for the encryption, websockets, rich, questionary, segno) into a folder called `.omnichat-env` next to `server.py`. Nothing is installed anywhere else, and every library is checked against a fixed fingerprint before it's used. Later starts are instant.
@@ -96,12 +96,13 @@ The Bridge has to be signed in and paired once in a terminal. After that it can 
 - **Beeper "not answering":** open Beeper Desktop and turn on **Settings → Integrations → Allow connections**, or check that Beeper Server is running.
 - **"No phone showed up with that code yet":** check the code in OmniChat and type it again.
 - **"OmniChat Bridge is already running":** another copy is open somewhere; use that one, or close it first.
-- **macOS says the developer can't be verified:** right-click **Start OmniChat Bridge.command** and choose **Open**.
+- **macOS says the developer can't be verified:** open **System Settings → Privacy & Security** and choose **Open Anyway**, or run `python3 server.py` in Terminal.
+- **The first start was interrupted, or something seems broken:** delete the `.omnichat-env` folder next to `server.py` and start again.
 
 ## What it does with your data
 
 - Your Beeper sign-in stays on this computer, in a settings file only your user can read. Your phone never gets it.
-- The pairing secret is shown once, as the QR code or typed code, and never goes through the relay.
+- The pairing secret goes straight from one screen to the other, as the QR code or the typed code, and never through the relay. It stays visible in the terminal until you close or clear that window.
 - A phone can only ask for Beeper's `/v1` API, plus the speech or AI server you set up yourself in OmniChat. `omnichat_bridge/requests.py` is the whole list.
 - The Bridge never prints or logs your messages, contacts or tokens.
 

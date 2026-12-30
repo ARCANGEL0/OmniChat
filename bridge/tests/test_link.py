@@ -7,7 +7,7 @@ from unittest import mock
 
 from omnichat_bridge import link as link_module
 from omnichat_bridge.beeper import Beeper
-from omnichat_bridge.link import RelayLink
+from omnichat_bridge.link import RelayLink, describe_error
 from omnichat_bridge.protocol import create_pairing_secret, room_keys
 from tests.fakes import FakeBeeper, FakePhone, FakeRelay, wait_for
 
@@ -109,6 +109,60 @@ class LinkTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await phone.next(), {"t": "status", "beeper": "unreachable", "live": False})
             self.beeper_server.running = True
             self.assertEqual(await phone.next(), OK)
+
+    async def test_keeps_retrying_after_a_very_long_outage(self):
+        # About 17 hours of failed attempts at the 60-second cap.
+        await self.relay.stop()
+        self.link._attempts = 1100
+        self.link.retry_delay = 0.001
+        with mock.patch.object(link_module, "MAX_RETRY", 0.01):
+            self.start()
+            await asyncio.sleep(0.3)
+        self.assertFalse(self.running.done(), self.running.exception() if self.running.done() else None)
+        self.relay = await FakeRelay.start()
+
+    async def test_status_watch_survives_a_failing_check(self):
+        class Flaky(Beeper):
+            calls = 0
+
+            async def status(self):
+                Flaky.calls += 1
+                if Flaky.calls == 1:
+                    raise RuntimeError("Beeper hiccup")
+                return "ok"
+
+        self.link.beeper = Flaky(self.beeper_server.url, lambda: "token")
+        with mock.patch.object(link_module, "STATUS_EVERY", 0.05):
+            self.start()
+            await wait_for(lambda: self.link.beeper_status == "ok")
+
+    async def test_failed_background_work_is_not_printed(self):
+        problems = []
+        asyncio.get_running_loop().set_exception_handler(lambda loop, context: problems.append(context))
+
+        async def fails():
+            raise ValueError("Invalid header value b'Bearer secret'")
+
+        self.link._spawn(fails())
+        await asyncio.sleep(0.05)
+        import gc
+        gc.collect()
+        await asyncio.sleep(0)
+        self.assertEqual(problems, [])
+
+    async def test_remembers_why_the_relay_cant_be_reached(self):
+        await self.relay.stop()
+        self.start()
+        await wait_for(lambda: self.link.last_error == "no connection")
+        self.relay = await FakeRelay.start()
+
+    def test_describes_relay_errors_plainly(self):
+        import socket
+        import ssl
+        self.assertEqual(describe_error(ConnectionRefusedError()), "no connection")
+        self.assertEqual(describe_error(socket.gaierror()), "its address couldn't be looked up")
+        self.assertEqual(describe_error(ssl.SSLCertVerificationError()), "its certificate couldn't be checked")
+        self.assertEqual(describe_error(asyncio.TimeoutError()), "it didn't answer in time")
 
     async def test_reconnects_after_drop(self):
         self.start()

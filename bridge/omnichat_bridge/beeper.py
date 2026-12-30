@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -63,7 +64,7 @@ class Beeper:
         request = urllib.request.Request(
             self.base_url + path,
             data=body if body and method not in ("GET", "HEAD") else None,
-            headers={**headers, "Authorization": f"Bearer {self.token() or ''}"},
+            headers={**headers, "Authorization": f"Bearer {self.bearer()}"},
             method=method,
         )
         try:
@@ -72,14 +73,19 @@ class Beeper:
         except urllib.error.HTTPError as error:
             with error:
                 return BeeperResponse(error.code, keep_headers(error.headers), error.read())
-        except (urllib.error.URLError, OSError) as error:
-            raise BeeperUnreachable(str(error)) from None
+        except (urllib.error.URLError, OSError, http.client.HTTPException, ValueError) as error:
+            # Includes Beeper quitting halfway through an answer. The message never carries the token.
+            raise BeeperUnreachable(type(error).__name__) from None
+
+    def bearer(self) -> str:
+        # A token pasted from a file can end in a line break, which no HTTP header may carry.
+        return (self.token() or "").strip()
 
     async def _watch(self, on_event: Callable[[str], None], on_live: Callable[[bool], None]) -> None:
         subscribe = json.dumps({"type": "subscriptions.set", "requestID": "omnichat", "chatIDs": ["*"]})
         while True:
             try:
-                async with connect(self.events_url, additional_headers={"Authorization": f"Bearer {self.token() or ''}"}, open_timeout=5) as socket:
+                async with connect(self.events_url, additional_headers={"Authorization": f"Bearer {self.bearer()}"}, open_timeout=5) as socket:
                     await socket.send(subscribe)
                     async for data in socket:
                         if not isinstance(data, str):

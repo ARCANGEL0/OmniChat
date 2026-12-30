@@ -122,6 +122,13 @@ RELAY_LINES = {
 }
 
 
+def relay_line(link_state: str, problem: str | None = None) -> Text:
+    words, colour = RELAY_LINES.get(link_state, ("…", "yellow"))
+    if link_state == "offline" and problem:
+        words = f"{words} ({problem})"
+    return Text(words, style=colour)
+
+
 class StatusPanel:
     """A small panel kept up to date in place while the Bridge runs."""
 
@@ -130,19 +137,18 @@ class StatusPanel:
         self.live = Live(self._render("connecting", None, 0), console=self.console, refresh_per_second=4, transient=True)
         self.live.start()
 
-    def update(self, link_state: str, beeper_status: str | None, phones: int) -> None:
-        self.live.update(self._render(link_state, beeper_status, phones))
+    def update(self, link_state: str, beeper_status: str | None, phones: int, problem: str | None = None) -> None:
+        self.live.update(self._render(link_state, beeper_status, phones, problem))
 
     def stop(self) -> None:
         self.live.stop()
 
     @staticmethod
-    def _render(link_state: str, beeper_status: str | None, phones: int) -> Panel:
+    def _render(link_state: str, beeper_status: str | None, phones: int, problem: str | None = None) -> Panel:
         table = Table.grid(padding=(0, 2))
         beeper = BEEPER_LINES.get(beeper_status or "", ("… checking", "yellow"))
-        relay = RELAY_LINES.get(link_state, ("…", "yellow"))
         table.add_row(Text("Beeper", style="bold"), Text(*beeper))
-        table.add_row(Text("Relay", style="bold"), Text(*relay))
+        table.add_row(Text("Relay", style="bold"), relay_line(link_state, problem))
         table.add_row(Text("Phones", style="bold"), Text(f"{phones} connected" if phones else "none connected yet"))
         hint = Text("Press Enter for options · Ctrl+C to quit", style="dim")
         return Panel(Group(table, Text(), hint), title="OmniChat Bridge", title_align="left", expand=False)

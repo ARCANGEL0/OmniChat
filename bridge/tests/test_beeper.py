@@ -26,6 +26,13 @@ class BeeperTests(unittest.IsolatedAsyncioTestCase):
         self.fake.running = False
         self.assertEqual(await self.beeper.status(), "unreachable")
 
+    async def test_token_with_stray_whitespace_still_works(self):
+        self.assertEqual(await Beeper(self.fake.url, lambda: "token\r\n").status(), "ok")
+
+    async def test_beeper_quitting_mid_answer_counts_as_unreachable(self):
+        with self.assertRaises(BeeperUnreachable):
+            await self.beeper.call("GET", "/v1/broken")
+
     async def test_call_forwards_body_and_token(self):
         response = await self.beeper.call("POST", "/v1/chats/c1/messages", {"Content-Type": "application/json"}, b'{"text":"hi"}')
         self.assertEqual(response.status, 200)

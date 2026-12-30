@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import socket
 import threading
 import unittest
 import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlsplit
 
-from omnichat_bridge.signin import SignInError, sign_in
+from omnichat_bridge.signin import SignInError, has_desktop, sign_in
 from tests.fakes import FakeBeeper
 
 
@@ -38,6 +39,28 @@ class SignInTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(query["code_challenge_method"], ["S256"])
         self.assertEqual(query["scope"], ["read write"])
         self.assertTrue(query["redirect_uri"][0].startswith("http://127.0.0.1:"))
+
+    async def test_an_idle_connection_doesnt_block_the_sign_in(self):
+        # Browsers often open a spare connection that never sends anything.
+        idle = []
+
+        def open_spare_connection(link):
+            redirect = parse_qs(urlsplit(link).query)["redirect_uri"][0]
+            idle.append(socket.create_connection(("127.0.0.1", urlsplit(redirect).port)))
+
+        try:
+            token, _ = await sign_in(self.beeper.url, open_browser=browser, on_link=open_spare_connection, timeout=3)
+        finally:
+            for connection in idle:
+                connection.close()
+        self.assertEqual(token, "token")
+
+    def test_only_opens_a_browser_where_there_is_a_desktop(self):
+        self.assertFalse(has_desktop("linux", {}))
+        self.assertTrue(has_desktop("linux", {"DISPLAY": ":0"}))
+        self.assertTrue(has_desktop("linux", {"WAYLAND_DISPLAY": "wayland-0"}))
+        self.assertTrue(has_desktop("darwin", {}))
+        self.assertTrue(has_desktop("win32", {}))
 
     async def test_reuses_a_saved_client(self):
         token, client_id = await sign_in(self.beeper.url, "saved-client", open_browser=browser, on_link=self.links.append, timeout=5)

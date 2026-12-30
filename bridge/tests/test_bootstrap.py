@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import server
 
@@ -24,7 +27,9 @@ class FakeRun:
         self.commands.append(command)
         if command[1:3] == ["-m", "venv"]:
             if self.venv.returncode == 0:
-                Path(command[3]).mkdir(parents=True)
+                python = server.env_python(Path(command[3]))
+                python.parent.mkdir(parents=True)
+                python.write_text("")
             return self.venv
         return self.pip
 
@@ -54,7 +59,40 @@ class BootstrapTests(unittest.TestCase):
         (self.env / ".ready").write_text("something else")
         self.assertTrue(server.needs_install(self.env, self.requirements))
         (self.env / ".ready").write_text(server.requirements_hash(self.requirements))
+        server.env_python(self.env).parent.mkdir(parents=True)
+        server.env_python(self.env).write_text("")
         self.assertFalse(server.needs_install(self.env, self.requirements))
+
+    def test_install_needed_when_its_python_is_gone(self):
+        # For example after Homebrew upgraded the Python the env was made from.
+        self.env.mkdir()
+        (self.env / ".ready").write_text(server.requirements_hash(self.requirements))
+        self.assertTrue(server.needs_install(self.env, self.requirements))
+
+    def test_unremovable_old_env_is_explained(self):
+        self.env.mkdir()
+        with mock.patch.object(server.shutil, "rmtree", side_effect=PermissionError("in use")):
+            with self.assertRaises(server.SetupError) as caught:
+                server.install(self.env, self.requirements, run=FakeRun())
+        self.assertIn(".omnichat-env", str(caught.exception))
+        self.assertIn("Delete it", str(caught.exception))
+
+    def test_second_launch_during_setup_leaves_the_env_alone(self):
+        from omnichat_bridge.app import hold_instance_lock
+        import socket
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        lock = hold_instance_lock(port)
+        self.addCleanup(lock.close)
+        install = mock.Mock()
+        out = io.StringIO()
+        with mock.patch.object(server, "LOCK_PORT", port, create=True), mock.patch.object(server, "install", install), \
+                mock.patch.object(server, "needs_install", return_value=True), mock.patch.object(server, "ENV_DIR", self.env), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(server.main([]), 1)
+        install.assert_not_called()
+        self.assertIn("already running", out.getvalue())
 
     def test_interrupted_install_starts_over(self):
         self.env.mkdir()

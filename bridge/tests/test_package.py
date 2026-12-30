@@ -10,7 +10,7 @@ import package
 from omnichat_bridge import VERSION
 
 FOLDER = f"OmniChat-Bridge-{VERSION}/"
-MODULES = ["__init__", "app", "beeper", "link", "protocol", "requests", "session", "settings", "signin", "ui"]
+MODULES = ["__init__", "app", "beeper", "link", "protocol", "requests", "session", "settings", "signin", "tls", "ui"]
 
 
 class PackageTests(unittest.TestCase):
@@ -38,6 +38,15 @@ class PackageTests(unittest.TestCase):
         self.assertIn(b"\r\n", text)
         self.assertNotIn(b"\n", text.replace(b"\r\n", b""))
         self.assertNotIn(b"\r\n", self.zip.read(FOLDER + "Start OmniChat Bridge.command"))
+
+    def test_launchers_notice_when_the_zip_wasnt_extracted(self):
+        # Double-clicking inside the zip runs the launcher alone, without server.py next to it.
+        bat = self.zip.read(FOLDER + "Start OmniChat Bridge.bat").decode()
+        command = self.zip.read(FOLDER + "Start OmniChat Bridge.command").decode()
+        self.assertIn('if not exist "%~dp0server.py"', bat)
+        self.assertIn("Extract the whole zip", bat)
+        self.assertIn('[ -f server.py ]', command)
+        self.assertIn("Extract the whole zip", command)
 
     def test_checksums_match_the_zip(self):
         digest = hashlib.sha256(self.zip_path.read_bytes()).hexdigest()

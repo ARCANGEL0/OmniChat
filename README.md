@@ -72,7 +72,7 @@ Running Beeper on a server instead? See [Beeper on a server](#beeper-on-a-server
 2. Download `OmniChat-Bridge-<version>.zip` from the [latest release](https://github.com/ARCANGEL0/OmniChat/releases/latest) and extract it.
 3. Start it:
    - **Windows:** double-click **Start OmniChat Bridge.bat**.
-   - **macOS:** double-click **Start OmniChat Bridge.command**. The first time, right-click it and choose **Open**.
+   - **macOS:** double-click **Start OmniChat Bridge.command**. If macOS won't open it the first time, choose **Open Anyway** under **System Settings → Privacy & Security**, or run `python3 server.py` in Terminal.
    - **Linux, or any terminal:** run `python3 server.py` in that folder.
 
 The first start takes about half a minute while it sets up the few libraries it needs, in a folder right next to it. Nothing is installed anywhere else.

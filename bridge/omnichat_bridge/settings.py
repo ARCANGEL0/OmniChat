@@ -80,4 +80,5 @@ def beeper_url(settings: Settings, env: Mapping[str, str] = os.environ) -> str:
 
 def beeper_token(settings: Settings, env: Mapping[str, str] = os.environ) -> str | None:
     """BEEPER_ACCESS_TOKEN wins, the same variable Beeper's own CLI reads. It is never saved."""
-    return env.get("BEEPER_ACCESS_TOKEN") or settings.beeper_token
+    token = env.get("BEEPER_ACCESS_TOKEN") or settings.beeper_token
+    return token.strip() if token else None

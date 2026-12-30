@@ -84,6 +84,9 @@ class FakeBeeper:
             return 401, {}, b'{"error":"unauthorized"}'
         if route == "/v1/accounts":
             return 200, {"Content-Type": "application/json", "Set-Cookie": "s=1"}, b'[{"accountID":"wa","network":"WhatsApp"}]'
+        if route == "/v1/broken":
+            # Promises more than it sends, like a Beeper that quits halfway through an answer.
+            return 200, {"Content-Type": "application/json", "Content-Length": "100"}, b'{"accounts":'
         if route == "/v1/big":
             return 200, {"Content-Type": "application/octet-stream"}, bytes(i % 251 for i in range(300_000))
         return 200, {"Content-Type": "application/json"}, json.dumps({"method": method, "path": path}).encode()
@@ -124,7 +127,8 @@ class FakeBeeper:
                 self.send_response(status)
                 for name, value in headers.items():
                     self.send_header(name, value)
-                self.send_header("Content-Length", str(len(payload)))
+                if "Content-Length" not in headers:
+                    self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
                 self.wfile.write(payload)
 

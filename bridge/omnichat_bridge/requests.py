@@ -9,11 +9,13 @@ import urllib.request
 from urllib.parse import urlsplit
 
 from .beeper import Beeper, BeeperUnreachable, keep_headers
+from .tls import tls_context
 
 METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
 #: Beeper's REST API only. OAuth, MCP and the event socket are not the phone's business.
 BEEPER_PATH = re.compile(r"/v1/(?!ws(?:[/?]|\Z))[^?#]*(\?[^#]*)?")
 HAS_SCHEME = re.compile(r"^[a-z][a-z\d+.-]*://", re.IGNORECASE)
+HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 
 
 async def handle_request(message: dict, beeper: Beeper, fetch=None) -> dict:
@@ -23,7 +25,7 @@ async def handle_request(message: dict, beeper: Beeper, fetch=None) -> dict:
     method = message.get("method")
     headers = message.get("headers") or {}
     body = message.get("body")
-    if method not in METHODS:
+    if method not in METHODS or not safe_headers(headers):
         return refuse(request_id)
 
     if message.get("t") == "req":
@@ -55,7 +57,7 @@ async def fetch_url(url: str, method: str, headers: dict, body: bytes | None) ->
     def run() -> tuple[int, dict, bytes]:
         request = urllib.request.Request(url, data=body, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(request, timeout=120) as response:
+            with urllib.request.urlopen(request, timeout=120, context=tls_context()) as response:
                 return response.status, keep_headers(response.headers), response.read()
         except urllib.error.HTTPError as error:
             with error:
@@ -68,6 +70,18 @@ def allowed_path(path: str) -> bool:
     if has_control_characters(path) or not BEEPER_PATH.fullmatch(path):
         return False
     return ".." not in re.split(r"[?#]", path)[0].split("/")
+
+
+def safe_headers(headers) -> bool:
+    """Header names must be tokens and values free of line breaks, or one header could smuggle in another."""
+    if not isinstance(headers, dict):
+        return False
+    for name, value in headers.items():
+        if not isinstance(name, str) or not isinstance(value, str) or not HEADER_NAME.fullmatch(name):
+            return False
+        if any((ord(char) < 32 and char != "\t") or ord(char) == 127 for char in value):
+            return False
+    return True
 
 
 def has_control_characters(text: str) -> bool:

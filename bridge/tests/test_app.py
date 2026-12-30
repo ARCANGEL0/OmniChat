@@ -152,6 +152,56 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
         await self.phone(new)
         await asyncio.wait_for(pairing, 5)
 
+    async def test_stops_promptly_when_the_relay_never_answers(self):
+        held = []
+
+        async def black_hole(reader, writer):
+            held.append(writer)
+            await asyncio.sleep(3600)
+
+        server = await asyncio.start_server(black_hole, "127.0.0.1", 0)
+
+        async def close_black_hole():
+            for writer in held:
+                writer.close()
+            server.close()
+
+        self.addAsyncCleanup(close_black_hole)
+        origin = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        bridge = Bridge(Settings(secret=to_base32(create_pairing_secret())), FakePrompter(), self.dir, self.env, origin)
+        bridge.start()
+        await asyncio.sleep(0.2)
+        started = asyncio.get_running_loop().time()
+        with mock.patch.object(app, "STOP_WAIT", 0.3, create=True):
+            await bridge.stop()
+        self.assertLess(asyncio.get_running_loop().time() - started, 3)
+
+    async def test_code_pairing_blames_the_relay_when_it_cant_be_reached(self):
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            closed = f"http://127.0.0.1:{probe.getsockname()[1]}"
+        prompter = FakePrompter(codes=[typed_code(code_secret())])
+        bridge = Bridge(Settings(), prompter, self.dir, self.env, closed)
+        self.bridges.append(bridge)
+        with mock.patch.object(app, "CODE_WAIT", 0.3):
+            pairing = asyncio.ensure_future(bridge.pair("code"))
+            await wait_for(lambda: any(text.startswith("Can't reach the OmniChat relay") for text in prompter.texts()))
+            pairing.cancel()
+        self.assertIn("(no connection)", next(text for text in prompter.texts() if text.startswith("Can't reach")))
+        self.assertNotIn("No phone showed up with that code yet. Check it and try again.", prompter.texts())
+        self.assertEqual(prompter.questions.count("Pairing code shown in OmniChat:"), 1)
+
+    async def test_plain_log_says_why_the_relay_is_unreachable(self):
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            closed = f"http://127.0.0.1:{probe.getsockname()[1]}"
+        out = io.StringIO()
+        bridge = Bridge(Settings(secret=to_base32(create_pairing_secret())), PlainLog(out), self.dir, self.env, closed)
+        self.bridges.append(bridge)
+        app.log_changes(bridge)
+        bridge.start()
+        await wait_for(lambda: "Relay: reconnecting (no connection)" in out.getvalue())
+
     async def test_env_token_skips_sign_in(self):
         prompter = FakePrompter()
         settings = await ensure_signed_in(Settings(), prompter, self.env, self.dir)
@@ -191,6 +241,13 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("secret-token-123", log)
         self.assertNotIn("WhatsApp", log)
         self.assertNotIn(to_base32(secret), log)
+
+
+class PanelTests(unittest.TestCase):
+    def test_relay_line_gives_the_reason(self):
+        from omnichat_bridge.ui import relay_line
+        self.assertIn("no connection", relay_line("offline", "no connection").plain)
+        self.assertEqual(relay_line("online", None).plain, "✓ connected")
 
 
 class EntryTests(unittest.TestCase):

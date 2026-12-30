@@ -9,14 +9,16 @@ import asyncio
 import base64
 import hashlib
 import json
+import os
 import secrets
+import sys
 import threading
 import urllib.error
 import urllib.request
 import webbrowser
 from dataclasses import dataclass
-from http.server import BaseHTTPRequestHandler, HTTPServer
-from typing import Callable
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Callable, Mapping
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 #: Used when Beeper doesn't offer client registration.
@@ -40,12 +42,25 @@ class SignIn:
     token_endpoint: str
 
 
-async def sign_in(beeper_url: str, client_id: str | None = None, open_browser: Callable[[str], bool] = webbrowser.open,
+def has_desktop(platform: str = sys.platform, env: Mapping[str, str] = os.environ) -> bool:
+    """On a headless Linux box webbrowser would start a text browser inside the Bridge's own terminal."""
+    if platform.startswith("linux") or "bsd" in platform:
+        return bool(env.get("DISPLAY") or env.get("WAYLAND_DISPLAY"))
+    return True
+
+
+def open_on_desktop(url: str) -> bool:
+    return has_desktop() and webbrowser.open(url)
+
+
+async def sign_in(beeper_url: str, client_id: str | None = None, open_browser: Callable[[str], bool] = open_on_desktop,
                   on_link: Callable[[str], None] = print, timeout: float = 300) -> tuple[str, str]:
     """Returns (token, client_id) once the user approves OmniChat Bridge in Beeper."""
     loop = asyncio.get_running_loop()
     answer: asyncio.Future = loop.create_future()
-    server = HTTPServer(("127.0.0.1", 0), _callback_handler(loop, answer))
+    # Threaded, with timeouts: browsers open spare connections that never send a request.
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _callback_handler(loop, answer))
+    server.daemon_threads = True
     threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
     try:
         redirect_uri = f"http://127.0.0.1:{server.server_address[1]}/callback"
@@ -57,7 +72,8 @@ async def sign_in(beeper_url: str, client_id: str | None = None, open_browser: C
         server.expected_state = started.state
         on_link(started.url)
         try:
-            open_browser(started.url)
+            # In a thread: some browsers take a while to start, and the event loop must keep running.
+            await asyncio.to_thread(open_browser, started.url)
         except Exception:
             pass  # No browser here; the link was shown, it can be opened anywhere on this computer.
         try:
@@ -125,6 +141,8 @@ def _callback_handler(loop: asyncio.AbstractEventLoop, answer: asyncio.Future):
             answer.set_result(result)
 
     class Callback(BaseHTTPRequestHandler):
+        timeout = 10
+
         def do_GET(self):
             parts = urlsplit(self.path)
             query = parse_qs(parts.query)
