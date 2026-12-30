@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import json
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
@@ -34,6 +35,12 @@ class FakeBeeper:
         self.requests: list[dict] = []
         #: False makes every call answer 503, like a Beeper that is starting or broken.
         self.running = True
+        #: OAuth knobs for the sign-in tests.
+        self.registration = True
+        self.accept_codes = True
+        self.state_override: str | None = None
+        self.token_calls = 0
+        self._challenge: str | None = None
         self._sockets: set = set()
 
     @classmethod
@@ -69,6 +76,8 @@ class FakeBeeper:
         if not self.running:
             return 503, {}, b""
         route = urlsplit(path).path
+        if route.startswith("/oauth") or route.startswith("/.well-known"):
+            return self.oauth(route, parse_qs(urlsplit(path).query), body)
         if route == "/v1/info":
             return 200, {"Content-Type": "application/json"}, b'{"app":"Beeper"}'
         if auth != f"Bearer {self.token}":
@@ -78,6 +87,29 @@ class FakeBeeper:
         if route == "/v1/big":
             return 200, {"Content-Type": "application/octet-stream"}, bytes(i % 251 for i in range(300_000))
         return 200, {"Content-Type": "application/json"}, json.dumps({"method": method, "path": path}).encode()
+
+    def oauth(self, route: str, query: dict, body: bytes) -> tuple[int, dict, bytes]:
+        if route == "/.well-known/oauth-authorization-server":
+            endpoints = {"authorization_endpoint": f"{self.url}/oauth/authorize", "token_endpoint": f"{self.url}/oauth/token"}
+            if self.registration:
+                endpoints["registration_endpoint"] = f"{self.url}/oauth/register"
+            return 200, {"Content-Type": "application/json"}, json.dumps(endpoints).encode()
+        if route == "/oauth/register" and self.registration:
+            return 201, {"Content-Type": "application/json"}, b'{"client_id":"registered-client"}'
+        if route == "/oauth/authorize":
+            # The user approves in Beeper; Beeper sends the browser back with a code.
+            self._challenge = query["code_challenge"][0]
+            state = self.state_override or query["state"][0]
+            return 302, {"Location": f"{query['redirect_uri'][0]}?code=good-code&state={state}"}, b""
+        if route == "/oauth/token":
+            self.token_calls += 1
+            form = parse_qs(body.decode())
+            verifier = form.get("code_verifier", [""])[0]
+            challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+            if not self.accept_codes or form.get("code") != ["good-code"] or challenge != self._challenge:
+                return 400, {"Content-Type": "application/json"}, b'{"error":"invalid_grant"}'
+            return 200, {"Content-Type": "application/json"}, json.dumps({"access_token": self.token}).encode()
+        return 404, {}, b""
 
     def _handler(self):
         fake = self
