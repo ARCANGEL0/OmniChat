@@ -6,56 +6,59 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
-  build:
+  test:
     strategy:
+      fail-fast: false
       matrix:
-        include:
-          - os: linux
-            runner: ubuntu-latest
-          - os: windows
-            runner: ubuntu-latest
-          # Signing the macOS app needs a Mac.
-          - os: macos
-            runner: macos-latest
-    runs-on: ${{ matrix.runner }}
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        # 3.9 is what older Macs ship; 3.x is the newest.
+        python: ['3.9', '3.x']
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
+      # The end-to-end tests run the real relay and the phone's own TypeScript code.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-
+      - run: npm ci --ignore-scripts
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.14
 
-      # The Bridge shares the relay protocol and its crypto packages with the app.
-      - run: npm ci --ignore-scripts
-
-      - run: bun install --frozen-lockfile
-        working-directory: bridge
-
-      - run: bun test
-        working-directory: bridge
-
-      - run: bun scripts/package.ts ${{ matrix.os }}
-        working-directory: bridge
-
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-python@v5
         with:
-          name: bridge-${{ matrix.os }}
-          path: bridge/release/*
+          python-version: ${{ matrix.python }}
+
+      # The same first start people go through, then the tests with what it installed.
+      - run: python server.py --install-only
+        working-directory: bridge
+      - if: runner.os != 'Windows'
+        run: .omnichat-env/bin/python -m unittest discover -s tests -t .
+        working-directory: bridge
+      - if: runner.os == 'Windows'
+        run: .omnichat-env\Scripts\python.exe -m unittest discover -s tests -t .
+        working-directory: bridge
 
   release:
-    needs: build
+    needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          path: release
-          merge-multiple: true
+          python-version: '3.x'
+
+      - run: python bridge/package.py
+
+      # Lets anyone check that the zip was built here, from this repository: gh attestation verify
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: bridge/release/*.zip
 
       - name: Publish
         env:
@@ -63,15 +66,15 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           version="${GITHUB_REF_NAME#bridge-v}"
-          gh release create "$GITHUB_REF_NAME" release/* --title "OmniChat Bridge $version" --latest --notes-file - <<'NOTES'
-          Pick the file for your computer:
+          gh release create "$GITHUB_REF_NAME" bridge/release/* --title "OmniChat Bridge $version" --latest --notes-file - <<'NOTES'
+          OmniChat Bridge connects Beeper on your computer to OmniChat on your phone and Even G2.
 
-          - **macOS with an Apple chip (M1 or newer):** OmniChat-Bridge-macOS-Apple-Silicon.zip
-          - **macOS with an Intel chip:** OmniChat-Bridge-macOS-Intel.zip
-          - **Windows:** OmniChat-Bridge-Windows.exe
-          - **Linux:** OmniChat-Bridge-Linux-x64.tar.gz, or the arm64 one for ARM computers
+          1. Install Python 3.9 or newer if you don't have it (python.org).
+          2. Download OmniChat-Bridge-*.zip below and extract it.
+          3. Double-click **Start OmniChat Bridge** (.bat on Windows, .command on macOS), or run `python3 server.py` in a terminal.
+          4. Sign in to Beeper, then pair: choose **Pair by QR code** or **Pair by code**, and the same in OmniChat.
 
-          Open it and a page opens in your browser where you sign in to Beeper and get the pairing code for OmniChat.
+          GUIDE.md inside the zip has every step, including Beeper Server on a headless machine.
 
-          The first time on macOS, right-click OmniChat Bridge and choose **Open**. On Windows, if SmartScreen warns you, choose **More info**, then **Run anyway**. Full steps are in the README.
+          SHA256SUMS.txt holds the zip's checksum, and `gh attestation verify OmniChat-Bridge-*.zip -R ARCANGEL0/OmniChat` shows it was built by this repository's workflow.
           NOTES
