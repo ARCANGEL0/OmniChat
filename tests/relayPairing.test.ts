@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { createPairingSecret, pairingCode, readPairingCode, typedCode } from '../src/relay/pairing';
+import { createCodeSecret, createPairingSecret, PairingCodeError, pairingCode, readPairingCode, typedCode } from '../src/relay/pairing';
+import { toBase32 } from '../src/relay/bytes';
 import { roomKeys } from '../src/relay/keys';
 
 describe('pairing codes', () => {
@@ -14,7 +15,7 @@ describe('pairing codes', () => {
 
   it('reads a typed code with lowercase letters, spaces and dashes', () => {
     const secret = createPairingSecret();
-    const sloppy = typedCode(secret).toLowerCase().replace(/ /g, ' - ');
+    const sloppy = typedCode(secret).toLowerCase().replace(/-/g, ' - ');
     expect(readPairingCode(`  ${sloppy}\n`)).toEqual(secret);
   });
 
@@ -23,6 +24,25 @@ describe('pairing codes', () => {
     expect(() => readPairingCode('omnichat-pair:v1:ABCDEF')).toThrow(/pairing code/i);
     expect(() => readPairingCode('omnichat-pair:v2:' + 'A'.repeat(52))).toThrow(/pairing code/i);
     expect(() => readPairingCode('1'.repeat(52))).toThrow(/pairing code/i);
+  });
+});
+
+describe('codes typed on the computer', () => {
+  it('makes 24-character codes for typing', () => {
+    expect(typedCode(createCodeSecret())).toMatch(/^([A-Z2-7]{4}-){5}[A-Z2-7]{4}$/);
+  });
+
+  it('reads a typed code back, forgiving case and separators', () => {
+    const secret = createCodeSecret();
+    expect(readPairingCode(typedCode(secret).toLowerCase().replace(/-/g, ' '))).toEqual(secret);
+  });
+
+  it('still reads 32-byte QR codes', () => {
+    expect(readPairingCode(pairingCode(createPairingSecret()))).toHaveLength(32);
+  });
+
+  it('rejects other lengths', () => {
+    expect(() => readPairingCode(toBase32(new Uint8Array(20)))).toThrow(PairingCodeError);
   });
 });
 
