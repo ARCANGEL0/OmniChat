@@ -12,6 +12,7 @@
   <img src="https://img.shields.io/badge/works%20with-Beeper%20Desktop-6f5cff?style=flat-square" alt="Works with Beeper Desktop">
   <img src="https://img.shields.io/badge/end--to--end-encrypted-2f9e5a?style=flat-square" alt="End-to-end encrypted">
   <a href="https://github.com/ARCANGEL0/OmniChat/releases/latest"><img src="https://img.shields.io/github/v/release/ARCANGEL0/OmniChat?filter=bridge-v*&label=Bridge&style=flat-square&color=f5b74e" alt="OmniChat Bridge release"></a>
+  <img src="https://img.shields.io/badge/Bridge-Python%203.9%2B-3776ab?style=flat-square" alt="Bridge runs on Python 3.9 or newer">
   <img src="https://img.shields.io/badge/license-all%20rights%20reserved-555555?style=flat-square" alt="All rights reserved">
 </p>
 
@@ -40,11 +41,11 @@ OmniChat brings WhatsApp, Telegram, Signal, Discord and every other network you 
 ## How it works
 
 ```
-Even G2  ◄──►  OmniChat on your phone  ◄──►  omni-relay.arcangelo.net  ◄──►  OmniChat Bridge  ◄──►  Beeper Desktop
+Even G2  ◄──►  OmniChat on your phone  ◄──►  omni-relay.arcangelo.net  ◄──►  OmniChat Bridge  ◄──►  Beeper
                                                                               (on your computer)
 ```
 
-Beeper Desktop keeps your chats on your own computer. OmniChat Bridge, a small app next to it, connects your computer to OmniChat on your phone through my relay, so it works at home or on mobile data with nothing to set up on your router. Everything between your phone and your computer is encrypted with keys only those two have, and fresh keys are agreed every time they connect.
+Beeper keeps your chats on your own computer. OmniChat Bridge, a small Python program next to it, connects your computer to OmniChat on your phone through my relay, so it works at home or on mobile data with nothing to set up on your router. Everything between your phone and your computer is encrypted with keys only those two have, and fresh keys are agreed every time they connect.
 
 [What happens on omni-relay.arcangelo.net](relay/README.md) explains exactly what the relay can see and what it keeps.
 
@@ -53,8 +54,9 @@ Beeper Desktop keeps your chats on your own computer. OmniChat Bridge, a small a
 You'll need:
 
 - Even G2 glasses and the Even Realities app on your phone.
-- A computer that stays on while you use OmniChat: macOS, Windows or Linux.
-- A Beeper account with your networks connected.
+- A computer that stays on while you use OmniChat: Windows, macOS, Linux, or a server.
+- Beeper with your networks connected: Beeper Desktop, or Beeper Server on a headless machine.
+- Python 3.9 or newer on that computer. Step 2 shows how to get it.
 
 ### 1. Set up Beeper Desktop
 
@@ -62,24 +64,25 @@ You'll need:
 2. Sign in and connect the networks you want (WhatsApp, Telegram, Signal and so on) in Beeper.
 3. In Beeper, open **Settings → Integrations** and turn on **Allow connections**.
 
+Running Beeper on a server instead? See [Beeper on a server](#beeper-on-a-server).
+
 ### 2. Install OmniChat Bridge
 
-Download the Bridge for your computer from the [latest release](https://github.com/ARCANGEL0/OmniChat/releases/latest):
+1. If you don't have Python 3.9 or newer, get it from [python.org](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** in the installer. On Debian or Ubuntu, also run `sudo apt install python3-venv`.
+2. Download `OmniChat-Bridge-<version>.zip` from the [latest release](https://github.com/ARCANGEL0/OmniChat/releases/latest) and extract it.
+3. Start it:
+   - **Windows:** double-click **Start OmniChat Bridge.bat**.
+   - **macOS:** double-click **Start OmniChat Bridge.command**. The first time, right-click it and choose **Open**.
+   - **Linux, or any terminal:** run `python3 server.py` in that folder.
 
-| Computer | File | First run |
-|---|---|---|
-| Mac with an Apple chip (M1 or newer) | `OmniChat-Bridge-macOS-Apple-Silicon.zip` | Unzip it, move **OmniChat Bridge** to Applications, then right-click it and choose **Open** |
-| Mac with an Intel chip | `OmniChat-Bridge-macOS-Intel.zip` | Same as above |
-| Windows | `OmniChat-Bridge-Windows.exe` | Open it. If SmartScreen warns you, choose **More info**, then **Run anyway** |
-| Linux | `OmniChat-Bridge-Linux-x64.tar.gz` (or `arm64`) | Extract it and run `./omnichat-bridge` |
+The first start takes about half a minute while it sets up the few libraries it needs, in a folder right next to it. Nothing is installed anywhere else.
 
-### 3. Sign in to Beeper on the Bridge
+### 3. Sign in to Beeper
 
-When the Bridge starts, it opens a page in your browser.
+The Bridge asks how you want to sign in:
 
-1. Choose **Sign in with Beeper** and approve OmniChat Bridge in Beeper. Allow it to send messages if you want to reply from OmniChat.
-2. The page now shows a pairing code: a QR code with a typed version under it.
-3. Tick **Start OmniChat Bridge when I log in**, so it's always there when you need it.
+- **Sign in with Beeper** opens your browser. Approve **OmniChat Bridge** in Beeper Desktop, and allow it to send messages if you want to reply from OmniChat.
+- **Paste an access token** is for Beeper Server or a computer without a browser.
 
 ### 4. Install OmniChat on your phone
 
@@ -89,14 +92,29 @@ When the Bridge starts, it opens a page in your browser.
 
 ### 5. Pair your phone with your computer
 
-1. In OmniChat, tap **Scan pairing code** and point your phone's camera at the code on the Bridge page. You can also type the code instead.
-2. After a second or two, your networks appear on the phone and on the glasses.
+Choose the same way in the Bridge and in OmniChat:
 
-That's it. From now on OmniChat connects by itself whenever your computer and the Bridge are on.
+- **Pair by QR code:** the Bridge draws a QR code in its window. In OmniChat, tap **Scan QR code** and point the camera at it.
+- **Pair by code:** in OmniChat, tap **Pair with a code**. Type the 24-character code it shows into the Bridge.
+
+When the Bridge says **Paired. Your phone is connected.**, your networks appear on the phone and on the glasses.
+
+That's it. From now on OmniChat connects by itself whenever your computer and the Bridge are on. [The Bridge guide](bridge/GUIDE.md) shows how to have it start on its own.
 
 ### 6. Voice replies (optional)
 
 To have voice replies transcribed, open **Settings** in OmniChat and choose a speech-to-text provider with your own API key. You can also add an AI provider to tidy up a transcript before you send it. Without these, you can still send voice notes as they are.
+
+### Beeper on a server
+
+OmniChat also works with Beeper Server, the headless edition of Beeper.
+
+1. Install Beeper Server with Beeper's command-line tool (`beeper setup --server --install`) and connect your networks, as Beeper's guide shows.
+2. Download and extract the Bridge on the same server, then run `python3 server.py`. It finds Beeper Server at `127.0.0.1:23373` by itself.
+3. Choose **Paste an access token** and paste the sign-in session token Beeper's command-line tool gave you during setup. If you already export it as `BEEPER_ACCESS_TOKEN`, the Bridge uses that and skips this step.
+4. Choose **Pair by code** and type the code from OmniChat, or scan the QR code; it draws fine over SSH.
+
+[The Bridge guide](bridge/GUIDE.md) has a ready systemd service to keep it running.
 
 ## Using it on the glasses
 
@@ -116,11 +134,11 @@ After you stop recording, choose **Send audio**, **Transcribe** or **Cancel**; n
 
 ## If something's not working
 
-- **"Computer offline"**: the Bridge isn't running, or your computer is asleep. Open OmniChat Bridge.
-- **"Beeper not running"**: open Beeper Desktop on your computer.
-- **"Beeper signed out"**: open the Bridge page and sign in to Beeper again.
+- **"Computer offline"**: the Bridge isn't running, or your computer is asleep. Start OmniChat Bridge again.
+- **"Beeper not running"**: open Beeper Desktop on your computer, or start Beeper Server.
+- **"Beeper signed out"**: press Enter in the Bridge and choose **Sign in to Beeper again**.
 - **"Relay paused"**: the relay is down for maintenance for a moment. OmniChat reconnects by itself.
-- **Lost your phone, or think someone saw your pairing code?** Choose **Make a new pairing code** on the Bridge page. That cuts off every phone using the old one; pair your phone again with the new code.
+- **Lost your phone, or think someone saw your pairing code?** Press Enter in the Bridge and choose **Pair a new phone**. That cuts off every phone using the old pairing; pair your phone again.
 
 ## Privacy
 
@@ -140,7 +158,16 @@ npm test
 npm run pack                                              # builds omnichat.ehpk for Even Hub
 ```
 
-The Bridge and the relay have their own instructions in [bridge/README.md](bridge/README.md) and [relay/README.md](relay/README.md).
+The Bridge is plain Python in `bridge/`. To run it from source and run its tests:
+
+```sh
+cd bridge
+python3 server.py                     # sets up .omnichat-env on the first run, then starts
+.omnichat-env/bin/python -m unittest discover -s tests -t .
+python3 package.py                    # builds the zip people download, in release/
+```
+
+The relay has its own notes in [relay/README.md](relay/README.md), and the Bridge's user guide is [bridge/GUIDE.md](bridge/GUIDE.md).
 
 ## License
 

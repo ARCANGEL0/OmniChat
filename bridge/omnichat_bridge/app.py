@@ -30,7 +30,7 @@ PAIR_CHOICES = [
 ]
 SIGN_IN_CHOICES = [
     ("browser", "Sign in with Beeper", "Opens your browser; approve OmniChat Bridge in Beeper."),
-    ("token", "Paste an access token", "For Beeper Server, or a computer without a browser."),
+    ("token", "Paste an access token", "For Beeper Server (the token from its setup), or a computer without a browser."),
 ]
 OPTIONS = [
     ("keep", "Keep running", ""),

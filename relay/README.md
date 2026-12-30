@@ -6,8 +6,8 @@ This page explains what the relay does with your data. All the code it describes
 
 ## How a message travels
 
-1. You install OmniChat Bridge on the computer that runs Beeper Desktop. The Bridge signs in to Beeper through Beeper's own approval screen, and that login stays on your computer.
-2. The Bridge creates a random pairing secret and shows it as a QR code. Your phone scans it from the screen. The secret is never sent anywhere, and that includes my relay.
+1. You run OmniChat Bridge on the computer that runs Beeper. It signs in to Beeper through Beeper's own approval screen, or with a token you paste, and that login stays on your computer.
+2. You pair: the Bridge shows a random secret as a QR code that your phone scans, or your phone shows one as a code that you type into the Bridge. Either way the secret goes straight from one screen to the other and is never sent anywhere, and that includes my relay.
 3. From that secret, your phone and your computer each work out the same room id and room password, so they can find each other on the relay.
 4. Every time they connect, they also agree on fresh encryption keys (X25519), using the pairing secret to make sure they're talking to each other and nobody in between.
 5. Everything they send each other is encrypted on the device before it leaves (XChaCha20-Poly1305). The relay only forwards encrypted packets.
@@ -35,15 +35,15 @@ This page explains what the relay does with your data. All the code it describes
 - Read old traffic later. The keys of a connection are thrown away when it ends, so a recording of the encrypted traffic stays unreadable, even to someone who later gets your pairing secret.
 - Change a message, replay it, or deliver it to someone else's computer. Every packet is sealed and numbered, and a changed, repeated or misdirected packet is rejected. The worst a broken relay can do is drop or delay traffic.
 
-If you think someone saw your pairing code, choose **Make a new pairing code** on the Bridge page. That cuts off every phone using the old one.
+If you think someone saw your pairing code, press Enter in the Bridge and choose **Pair a new phone**. That cuts off every phone using the old one.
 
 ## Check it yourself
 
 - `relay/src/server.ts` is the whole relay: rooms and forwarding.
 - `relay/src/store.ts` is everything it writes to disk.
 - `src/relay/` is the encryption your phone and the Bridge both use. The relay doesn't include it.
-- `bridge/src/handler.ts` lists the only things a phone can ask your computer to do: call Beeper Desktop's API, or call the speech or AI server you set up yourself.
+- `bridge/omnichat_bridge/requests.py` lists the only things a phone can ask your computer to do: call Beeper Desktop's API, or call the speech or AI server you set up yourself.
 
 ## Running your own
 
-The relay is a small Bun server in `relay/src`, and `relay/compose.yaml` runs it with Docker. To use your own instead of mine, serve it on a hostname you control, put that hostname in `src/relay/origin.ts` and in the network whitelist in `app.json`, then build the Bridge (`cd bridge && bun run build linux`, or `windows`, or `macos` on a Mac) and your own OmniChat package (`npm run pack`).
+The relay is a small Bun server in `relay/src`, and `relay/compose.yaml` runs it with Docker. To use your own instead of mine, serve it on a hostname you control, put that hostname in `src/relay/origin.ts`, in `bridge/omnichat_bridge/protocol.py` and in the network whitelist in `app.json`, then build your own Bridge download (`python3 bridge/package.py`) and your own OmniChat package (`npm run pack`).

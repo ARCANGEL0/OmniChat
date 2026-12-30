@@ -2,7 +2,7 @@
 
 ## Phone
 
-1. Pair with OmniChat Bridge: tap **Scan pairing code** and point the camera at the code on the Bridge page, or type it. **Try the demo** opens sample chats instead.
+1. Pair with OmniChat Bridge: tap **Scan QR code** and point the camera at the QR code in the Bridge's window, or tap **Pair with a code** and type the code OmniChat shows into the Bridge. **Try the demo** opens sample chats instead.
 2. Choose an account in **Networks**. Duplicate protocols are labelled with their account identity.
 3. Use **Show archived / Show active** inside an account.
 4. Open a conversation to read and send text. Incoming messages are left; outgoing messages are right.
