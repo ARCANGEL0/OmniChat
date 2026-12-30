@@ -37,13 +37,13 @@
     },
     {
       "name": "camera",
-      "desc": "Scans the pairing code that OmniChat Bridge shows on your computer."
+      "desc": "Scans the QR code that OmniChat Bridge shows on your computer, to pair this phone with it. Used only while you pair."
     }
   ],
   "supported_languages": [
     "en"
   ],
-  "version": "0.5.0",
+  "version": "0.5.1",
   "tagline": "Every Beeper network, beautifully organized on G2",
-  "description": "OmniChat brings every Beeper network to your phone and Even G2, with each account in its own workspace. Browse active and archived chats, read conversations with photos, voice notes and files, and reply by text or voice. OmniChat Bridge on your computer connects it to your own Beeper Desktop; messages are encrypted between your phone and your computer. Try the demo without setting anything up."
+  "description": "OmniChat brings every Beeper network to your phone and Even G2, with each account in its own workspace. Browse active and archived chats, read conversations with photos, voice notes and files, and reply by text or voice. OmniChat Bridge on your computer connects it to your own Beeper, Desktop or Server: pair by scanning a QR code or typing a code, and messages are encrypted between your phone and your computer. Try the demo without setting anything up."
 }

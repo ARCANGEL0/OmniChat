@@ -7,7 +7,7 @@
 <p align="center">Every Beeper chat on your phone and your Even G2 glasses, each network in its own place.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.5.0-f5b74e?style=flat-square" alt="Version 0.5.0">
+  <img src="https://img.shields.io/badge/version-0.5.1-f5b74e?style=flat-square" alt="Version 0.5.1">
   <img src="https://img.shields.io/badge/Even%20Realities-G2-141416?style=flat-square" alt="Even Realities G2">
   <img src="https://img.shields.io/badge/works%20with-Beeper%20Desktop-6f5cff?style=flat-square" alt="Works with Beeper Desktop">
   <img src="https://img.shields.io/badge/end--to--end-encrypted-2f9e5a?style=flat-square" alt="End-to-end encrypted">
