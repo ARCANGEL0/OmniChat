@@ -185,9 +185,9 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
         self.bridges.append(bridge)
         with mock.patch.object(app, "CODE_WAIT", 0.3):
             pairing = asyncio.ensure_future(bridge.pair("code"))
-            await wait_for(lambda: any(text.startswith("Can't reach the OmniChat relay") for text in prompter.texts()))
+            # Windows takes a couple of seconds to refuse a connection, so the first notice may not know why yet.
+            await wait_for(lambda: any(text.startswith("Can't reach the OmniChat relay (no connection)") for text in prompter.texts()), 15)
             pairing.cancel()
-        self.assertIn("(no connection)", next(text for text in prompter.texts() if text.startswith("Can't reach")))
         self.assertNotIn("No phone showed up with that code yet. Check it and try again.", prompter.texts())
         self.assertEqual(prompter.questions.count("Pairing code shown in OmniChat:"), 1)
 

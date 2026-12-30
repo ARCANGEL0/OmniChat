@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import ssl
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,7 +18,8 @@ class TlsTests(unittest.TestCase):
         empty = Path(tempfile.mkdtemp())
         (empty / "none.pem").write_text("")
         with mock.patch.dict(os.environ, {"SSL_CERT_FILE": str(empty / "none.pem"), "SSL_CERT_DIR": str(empty)}):
-            self.assertEqual(ssl.create_default_context().get_ca_certs(), [])
+            if sys.platform != "win32":  # Windows always adds its own certificate store.
+                self.assertEqual(ssl.create_default_context().get_ca_certs(), [])
             self.assertGreater(len(tls_context().get_ca_certs()), 50)
 
     def test_relay_connections_use_those_certificates(self):

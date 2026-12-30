@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import hashlib
+import shutil
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 import package
 from omnichat_bridge import VERSION
@@ -47,6 +49,17 @@ class PackageTests(unittest.TestCase):
         self.assertIn("Extract the whole zip", bat)
         self.assertIn('[ -f server.py ]', command)
         self.assertIn("Extract the whole zip", command)
+
+    def test_mac_launcher_gets_unix_line_endings_even_from_a_windows_checkout(self):
+        copy = Path(tempfile.mkdtemp())
+        shutil.copytree(package.HERE, copy / "bridge", ignore=shutil.ignore_patterns(".omnichat-env", "release", "__pycache__", "tests"))
+        shutil.copy(package.ROOT / "LICENSE", copy / "LICENSE")
+        launcher = copy / "bridge" / "launchers" / "Start OmniChat Bridge.command"
+        launcher.write_bytes(launcher.read_bytes().replace(b"\n", b"\r\n"))
+        with mock.patch.object(package, "HERE", copy / "bridge"), mock.patch.object(package, "ROOT", copy):
+            built = package.build(copy / "out")
+        with zipfile.ZipFile(built) as archive:
+            self.assertNotIn(b"\r\n", archive.read(FOLDER + "Start OmniChat Bridge.command"))
 
     def test_checksums_match_the_zip(self):
         digest = hashlib.sha256(self.zip_path.read_bytes()).hexdigest()

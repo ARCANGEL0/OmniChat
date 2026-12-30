@@ -101,6 +101,15 @@ class BootstrapTests(unittest.TestCase):
         self.assertFalse((self.env / "half-made").exists())
         self.assertFalse(server.needs_install(self.env, self.requirements))
 
+    def test_setup_output_survives_an_old_windows_console_encoding(self):
+        # Windows with Python 3.9 writes captured or redirected output as cp1252, which has no "✓".
+        raw = io.BytesIO()
+        out = io.TextIOWrapper(raw, encoding="cp1252")
+        with contextlib.redirect_stdout(out):
+            server.install(self.env, self.requirements, run=FakeRun())
+        out.flush()
+        self.assertIn(b"PyNaCl", raw.getvalue())
+
     def test_failed_pip_leaves_nothing_marked_ready(self):
         with self.assertRaises(server.SetupError):
             server.install(self.env, self.requirements, run=FakeRun(pip=result(1, stderr="ERROR: something broke")))

@@ -64,7 +64,7 @@ def install(env_dir, requirements, run=subprocess.run):
             shutil.rmtree(env_dir)
         except OSError:
             raise SetupError("Couldn't clear the old .omnichat-env folder next to server.py. Delete it yourself and start again.") from None
-    print("Getting OmniChat Bridge ready (first run only)...", flush=True)
+    show("Getting OmniChat Bridge ready (first run only)...")
 
     made = run([sys.executable, "-m", "venv", str(env_dir)], capture_output=True, text=True)
     if made.returncode != 0:
@@ -86,8 +86,8 @@ def install(env_dir, requirements, run=subprocess.run):
 
     (env_dir / ".ready").write_text(requirements_hash(requirements))
     for name in LIBRARIES:
-        print("  ✓ " + name)
-    print("This only happens once.", flush=True)
+        show("  ✓ " + name)
+    show("This only happens once.")
 
 
 def hold_lock(port):
@@ -100,6 +100,14 @@ def hold_lock(port):
         lock.close()
         return None
     return lock
+
+
+def show(text):
+    """Prints a line even where the console's encoding has no "✓" (old Windows codepages)."""
+    try:
+        print(text, flush=True)
+    except UnicodeEncodeError:
+        print(text.replace("✓", "+").encode("ascii", "replace").decode("ascii"), flush=True)
 
 
 def last_line(text):

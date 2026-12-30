@@ -45,6 +45,9 @@ def build(out: Path, ref_name: str | None = None) -> Path:
             if name.endswith(".bat"):
                 # cmd.exe misreads some lines of a batch file with Unix line endings.
                 data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+            elif name.endswith(".command"):
+                # And the shell can't run a script with Windows ones, as a Windows checkout would give it.
+                data = data.replace(b"\r\n", b"\n")
             info = zipfile.ZipInfo(f"OmniChat-Bridge-{VERSION}/{name}", STAMP)
             info.external_attr = (0o100000 | mode) << 16
             info.compress_type = zipfile.ZIP_DEFLATED
