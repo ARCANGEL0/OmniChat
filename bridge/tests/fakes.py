@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
+from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
+
+from omnichat_bridge.protocol import decode_message, encode_message, parse_control, read_envelope, room_keys, room_url, write_envelope
+from omnichat_bridge.session import Session, SessionError
 
 
 async def wait_for(check, timeout: float = 5) -> None:
@@ -111,3 +116,151 @@ class FakeBeeper:
             await socket.wait_closed()
         finally:
             self._sockets.discard(socket)
+
+
+class FakeRelay:
+    """The relay's rules in miniature: only a computer creates a room, the first token wins, peers
+    hear when others join or leave, binary frames are routed by peer id, and it can be paused."""
+
+    def __init__(self):
+        self.rooms: dict[str, dict] = {}
+        self.paused = False
+        self._sockets: set = set()
+
+    @classmethod
+    async def start(cls) -> FakeRelay:
+        relay = cls()
+        relay._server = await serve(relay._serve, "127.0.0.1", 0)
+        return relay
+
+    @property
+    def origin(self) -> str:
+        return f"http://127.0.0.1:{self._server.sockets[0].getsockname()[1]}"
+
+    def register(self, room_id: str, token: str) -> None:
+        """A room some other computer already made."""
+        self.rooms[room_id] = self._room(token)
+
+    async def drop_all(self) -> None:
+        for socket in list(self._sockets):
+            await socket.close()
+
+    async def stop(self) -> None:
+        self._server.close()
+        await self._server.wait_closed()
+
+    @staticmethod
+    def _room(token: str) -> dict:
+        return {"token_hash": hashlib.sha256(token.encode()).hexdigest(), "host": None, "phones": {}, "next_id": 1}
+
+    async def _serve(self, socket) -> None:
+        parts = urlsplit(socket.request.path)
+        room_id, role = parts.path.rsplit("/", 1)[-1], parts.query.replace("role=", "")
+        if self.paused:
+            await socket.send(json.dumps({"type": "error", "code": "paused"}))
+            await socket.close()
+            return
+        auth = parse_control(await socket.recv())
+        token_hash = hashlib.sha256(auth["token"].encode()).hexdigest() if auth else ""
+        room = self.rooms.get(room_id)
+        if room is None and role == "host":
+            room = self.rooms[room_id] = self._room(auth["token"])
+        if room is None or room["token_hash"] != token_hash:
+            await socket.send(json.dumps({"type": "error", "code": "unauthorized"}))
+            await socket.close()
+            return
+
+        peer_id = room["next_id"]
+        room["next_id"] += 1
+        if role == "host" and room["host"]:
+            await room["host"][1].close()
+        others = list(room["phones"].items()) if role == "host" else ([room["host"]] if room["host"] else [])
+        if role == "host":
+            room["host"] = (peer_id, socket)
+        else:
+            room["phones"][peer_id] = socket
+        self._sockets.add(socket)
+        other_role = "phone" if role == "host" else "host"
+        await socket.send(json.dumps({"type": "ready", "you": peer_id, "peers": [{"id": i, "role": other_role} for i, _ in others]}))
+        for _, other in others:
+            await other.send(json.dumps({"type": "joined", "peer": {"id": peer_id, "role": role}}))
+        try:
+            async for data in socket:
+                if isinstance(data, str):
+                    continue
+                peer, frame = read_envelope(data)
+                target = room["host"][1] if role == "phone" and room["host"] else room["phones"].get(peer) if role == "host" else None
+                if target:
+                    await target.send(write_envelope(peer_id, frame))
+        except Exception:
+            pass
+        finally:
+            self._sockets.discard(socket)
+            if role == "host" and room["host"] and room["host"][1] is socket:
+                room["host"] = None
+            room["phones"].pop(peer_id, None)
+            for other in ([room["host"][1]] if room["host"] else []) + list(room["phones"].values()):
+                try:
+                    await other.send(json.dumps({"type": "left", "peer": peer_id}))
+                except Exception:
+                    pass
+
+
+class FakePhone:
+    """OmniChat's side of a room, built on the Python session (phone role)."""
+
+    def __init__(self, origin: str, secret: bytes):
+        self.origin = origin
+        self.keys = room_keys(secret)
+        self.session = Session(self.keys, "phone")
+        self.inbox: asyncio.Queue = asyncio.Queue()
+        self.ready = asyncio.Event()
+        self.error: str | None = None
+        self._next_id = 1
+
+    async def connect(self, timeout: float = 5) -> FakePhone:
+        self.socket = await connect(room_url(self.origin, self.keys.room_id, "phone"))
+        await self.socket.send(json.dumps({"type": "auth", "token": self.keys.auth_token}))
+        self._reader = asyncio.ensure_future(self._read())
+        await asyncio.wait_for(self.ready.wait(), timeout)
+        return self
+
+    async def next(self, timeout: float = 5) -> dict:
+        return await asyncio.wait_for(self.inbox.get(), timeout)
+
+    async def send(self, message: dict) -> None:
+        for frame in self.session.seal(encode_message(message)):
+            await self.socket.send(write_envelope(0, frame))
+
+    async def request(self, path: str, method: str = "GET") -> dict:
+        request_id = self._next_id
+        self._next_id += 1
+        await self.send({"t": "req", "id": request_id, "method": method, "path": path})
+        while True:
+            message = await self.next()
+            if message["t"] == "res" and message["id"] == request_id:
+                return message
+
+    async def close(self) -> None:
+        await self.socket.close()
+        self._reader.cancel()
+
+    async def _read(self) -> None:
+        async for data in self.socket:
+            if isinstance(data, str):
+                control = parse_control(data) or {}
+                host_here = (control.get("type") == "ready" and any(p["role"] == "host" for p in control["peers"])) or (
+                    control.get("type") == "joined" and control["peer"]["role"] == "host")
+                if host_here:
+                    await self.socket.send(write_envelope(0, self.session.start()))
+                if control.get("type") == "error":
+                    self.error = control["code"]
+                continue
+            try:
+                opened = self.session.open(read_envelope(data)[1])
+            except SessionError:
+                continue
+            if opened.type == "ready":
+                self.ready.set()
+            elif opened.type == "data":
+                await self.inbox.put(decode_message(opened.body))

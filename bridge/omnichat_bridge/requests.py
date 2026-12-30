@@ -58,7 +58,8 @@ async def fetch_url(url: str, method: str, headers: dict, body: bytes | None) ->
             with urllib.request.urlopen(request, timeout=120) as response:
                 return response.status, keep_headers(response.headers), response.read()
         except urllib.error.HTTPError as error:
-            return error.code, keep_headers(error.headers), error.read()
+            with error:
+                return error.code, keep_headers(error.headers), error.read()
 
     return await asyncio.to_thread(run)
 

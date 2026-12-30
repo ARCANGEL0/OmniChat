@@ -70,7 +70,8 @@ class Beeper:
             with _LOCAL.open(request, timeout=timeout) as response:
                 return BeeperResponse(response.status, keep_headers(response.headers), response.read())
         except urllib.error.HTTPError as error:
-            return BeeperResponse(error.code, keep_headers(error.headers), error.read())
+            with error:
+                return BeeperResponse(error.code, keep_headers(error.headers), error.read())
         except (urllib.error.URLError, OSError) as error:
             raise BeeperUnreachable(str(error)) from None
 
