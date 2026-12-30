@@ -40,6 +40,8 @@ class RelayLink:
         #: connecting, online, offline, unauthorized or paused
         self.state = "offline"
         self.beeper_status: str | None = None
+        #: Handshakes completed since this link started, so a phone that came and went still counts.
+        self.handshakes = 0
         self._connected: dict[int, Phone] = {}
         self._socket = None
         self._outbox: asyncio.Queue | None = None
@@ -149,6 +151,7 @@ class RelayLink:
         except SessionError:
             return  # A frame from an older session, or noise. Dropping it is all we can do.
         if opened.type == "hello":
+            self.handshakes += 1
             self._stop_phone(phone)
             self._enqueue(write_envelope(peer, opened.reply))
             self._changed()
