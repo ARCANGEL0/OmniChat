@@ -2,3 +2,5 @@ node_modules/
 dist/
 build/
 release/
+.omnichat-env/
+__pycache__/

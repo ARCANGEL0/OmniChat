@@ -1,0 +1,7 @@
+# What server.py installs into .omnichat-env. Pinned with hashes in requirements.txt:
+#   uv pip compile requirements.in --universal --python-version 3.9 --generate-hashes -o requirements.txt
+pynacl
+websockets
+rich
+questionary
+segno
