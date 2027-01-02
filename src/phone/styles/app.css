@@ -84,7 +84,7 @@
 .setup-scanner { position: relative; overflow: hidden; aspect-ratio: 1; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); }
 .setup-scanner video { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* The square to aim at: the rest of the picture is dimmed, and four brackets mark the corners. */
-.scanner-frame { position: absolute; inset: 16%; pointer-events: none; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .45); border-radius: var(--radius-sm); }
+.scanner-frame { position: absolute; inset: 16%; pointer-events: none; box-shadow: 0 0 0 100vmax var(--viewfinder-dim); border-radius: var(--radius-sm); }
 .scanner-corner { position: absolute; width: 24%; height: 24%; border: 0 solid var(--accent); }
 .scanner-corner:nth-child(1) { top: 0; left: 0; border-top-width: 4px; border-left-width: 4px; border-top-left-radius: var(--radius-sm); }
 .scanner-corner:nth-child(2) { top: 0; right: 0; border-top-width: 4px; border-right-width: 4px; border-top-right-radius: var(--radius-sm); }

@@ -29,6 +29,8 @@
   --danger-soft: rgba(255, 122, 122, .12);
   --success: #6ee7a0;
   --scrim: rgba(5, 5, 6, .82);
+  /* Around the QR viewfinder: dim enough to frame the square, light enough to still aim by. */
+  --viewfinder-dim: rgba(0, 0, 0, .45);
   --inset: rgba(0, 0, 0, .22);
   --shadow: 0 12px 40px rgba(0, 0, 0, .45);
 
