@@ -34,11 +34,28 @@ describe('live QR scanner', () => {
     expect(await screen.findByText("That QR code isn't from OmniChat Bridge.")).toBeInTheDocument();
   });
 
-  it('asks for the photo way when the live camera is not available', async () => {
+  it('says why the live camera is refused, and only takes a photo if asked', async () => {
     const onUnavailable = vi.fn();
     const openCamera = vi.fn(async () => { throw new DOMException('denied', 'NotAllowedError'); });
     render(<QrScanner onCode={vi.fn()} onUnavailable={onUnavailable} onCancel={vi.fn()} openCamera={openCamera} readCode={vi.fn()} every={1} />);
-    await waitFor(() => expect(onUnavailable).toHaveBeenCalled());
+    expect(await screen.findByRole('alert')).toHaveTextContent("The Even app didn't let OmniChat use the camera live.");
+    expect(screen.getByText(/NotAllowedError/)).toBeInTheDocument();
+    expect(onUnavailable).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Take a photo instead' }));
+    expect(onUnavailable).toHaveBeenCalled();
+  });
+
+  it('says when the Even app has no live camera at all', async () => {
+    const openCamera = vi.fn(async () => { throw new TypeError('No live camera here'); });
+    render(<QrScanner onCode={vi.fn()} onUnavailable={vi.fn()} onCancel={vi.fn()} openCamera={openCamera} readCode={vi.fn()} every={1} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent("This version of the Even app doesn't give OmniChat a live camera.");
+  });
+
+  it('frames the camera with four corner brackets', async () => {
+    const camera = fakeCamera();
+    const { container } = render(<QrScanner onCode={vi.fn()} onUnavailable={vi.fn()} onCancel={vi.fn()} openCamera={camera.open} readCode={vi.fn(async () => undefined)} every={1} />);
+    await waitFor(() => expect(camera.open).toHaveBeenCalled());
+    expect(container.querySelectorAll('.scanner-corner')).toHaveLength(4);
   });
 
   it('stops the camera when cancelled', async () => {
