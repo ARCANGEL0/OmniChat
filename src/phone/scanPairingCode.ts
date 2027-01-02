@@ -1,27 +1,48 @@
 import { waitForEvenAppBridge } from '@evenrealities/even_hub_sdk';
-import jsQR from 'jsqr';
+import { readCodeAt } from './qrDecoder';
 
-// Photo from the phone camera through the Even app, then the QR code in it.
-// Undefined if the user cancels or no code can be read.
-export async function scanPairingCode(): Promise<string | undefined> {
-  const bridge = await waitForEvenAppBridge();
-  const photo = await bridge.captureImageFromCamera();
-  if (!photo?.base64) return undefined;
-  const bytes = Uint8Array.from(atob(photo.base64), char => char.charCodeAt(0));
-  return readQrCode(new Blob([bytes], { type: photo.mimeType || 'image/jpeg' }));
+interface Photo {
+  base64: string;
+  mimeType?: string;
 }
 
-export async function readQrCode(image: Blob): Promise<string | undefined> {
-  const bitmap = await createImageBitmap(image);
-  // Phone photos are large; a code that fills part of a laptop screen still reads at this size, much faster.
-  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  if (!context) return undefined;
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-  return jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: 'attemptBoth' })?.data;
+interface PhotoScan {
+  capture(): Promise<Photo | null>;
+  readAt(image: ImageBitmap, maxSide: number): Promise<string | undefined>;
+  open?(blob: Blob): Promise<ImageBitmap>;
+}
+
+// Phone photos are around 12 megapixels. Reading one at full size froze the page for tens of seconds
+// and got the app killed; a screen with a QR code reads fine at these sizes.
+const PHOTO_SIZES = [640, 960];
+
+/** The fallback when the live camera isn't available: one photo through the Even app. */
+export function scanPairingCodeFromPhoto(): Promise<string | undefined> {
+  return scanPhoto({
+    capture: async () => (await waitForEvenAppBridge()).captureImageFromCamera(),
+    readAt: (image, maxSide) => readCodeAt(image, image.width, image.height, maxSide),
+  });
+}
+
+export async function scanPhoto({ capture, readAt, open = blob => createImageBitmap(blob) }: PhotoScan): Promise<string | undefined> {
+  const photo = await capture();
+  if (!photo?.base64) return undefined;
+  const image = await open(base64ToBlob(photo.base64, photo.mimeType || 'image/jpeg'));
+  try {
+    for (const maxSide of PHOTO_SIZES) {
+      const code = await readAt(image, maxSide);
+      if (code) return code;
+    }
+    return undefined;
+  } finally {
+    image.close();
+  }
+}
+
+export function base64ToBlob(base64: string, mimeType: string): Blob {
+  // A plain loop into a sized array: Uint8Array.from with a mapping function took over 8 s on a phone photo.
+  const binary = atob(base64.replace(/^data:[^,]*,/, ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: mimeType });
 }

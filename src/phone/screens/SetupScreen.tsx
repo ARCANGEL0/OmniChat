@@ -1,8 +1,9 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { OmniChatBrand } from '../components/OmniChatBrand';
 import { RELAY_ORIGIN } from '../../relay/origin';
 import { createCodeSecret, typedCode } from '../../relay/pairing';
-import { scanPairingCode } from '../scanPairingCode';
+import { QrScanner, type QrScannerProps } from '../components/QrScanner';
+import { scanPairingCodeFromPhoto } from '../scanPairingCode';
 
 interface DirectConnect {
   initialConfig?: { baseUrl: string; token: string } | null;
@@ -16,7 +17,9 @@ interface SetupScreenProps {
   onPairByCode(code: string, signal: AbortSignal): Promise<void>;
   onDemo(): Promise<void>;
   createCode?(): string;
-  onScan?(): Promise<string | undefined>;
+  /** Used when the live camera isn't available: one photo through the Even app. */
+  scanPhoto?(): Promise<string | undefined>;
+  LiveScanner?: ComponentType<QrScannerProps>;
   /** Private builds only: connect straight to a Beeper server URL. */
   direct?: DirectConnect;
 }
@@ -26,7 +29,8 @@ const DOWNLOAD_ADDRESS = `${RELAY_ORIGIN.replace(/^https:\/\//, '')}/get`;
 
 const newCode = () => typedCode(createCodeSecret());
 
-export function SetupScreen({ initialError = '', onPair, onPairByCode, onDemo, onScan = scanPairingCode, createCode = newCode, direct }: SetupScreenProps) {
+export function SetupScreen({ initialError = '', onPair, onPairByCode, onDemo, scanPhoto = scanPairingCodeFromPhoto, LiveScanner = QrScanner, createCode = newCode, direct }: SetupScreenProps) {
+  const [scanning, setScanning] = useState(false);
   const [pending, setPending] = useState<'scan' | 'code' | 'demo' | null>(null);
   const [shownCode, setShownCode] = useState('');
   const cancelRef = useRef<AbortController | null>(null);
@@ -50,8 +54,14 @@ export function SetupScreen({ initialError = '', onPair, onPairByCode, onDemo, o
     }
   }
 
-  const scan = () => run('scan', async () => {
-    const scanned = await onScan();
+  const pairScanned = (code: string) => {
+    setScanning(false);
+    void run('scan', () => onPair(code));
+  };
+
+  const scanWithPhoto = () => run('scan', async () => {
+    setScanning(false);
+    const scanned = await scanPhoto();
     if (!scanned) throw new Error('No pairing code found. Hold the phone steady with the whole code in view.');
     await onPair(scanned);
   });
@@ -92,7 +102,9 @@ export function SetupScreen({ initialError = '', onPair, onPairByCode, onDemo, o
           </li>
           <li><span>In the Bridge, sign in to Beeper, then choose the same way to pair as here.</span></li>
         </ol>
-        {shownCode ? (
+        {scanning ? (
+          <LiveScanner onCode={pairScanned} onUnavailable={() => void scanWithPhoto()} onCancel={() => setScanning(false)} />
+        ) : shownCode ? (
           <div className="setup-form">
             <p className="setup-code-hint">In OmniChat Bridge choose <strong>Pair by code</strong>, then type:</p>
             <p className="setup-code" aria-label="Pairing code">
@@ -106,7 +118,7 @@ export function SetupScreen({ initialError = '', onPair, onPairByCode, onDemo, o
           </div>
         ) : (
           <div className="form-actions">
-            <button type="button" className="primary-button wide" onClick={() => void scan()} disabled={pending !== null}>{pending === 'scan' ? 'Reading the code…' : 'Scan QR code'}</button>
+            <button type="button" className="primary-button wide" onClick={() => { setError(''); setScanning(true); }} disabled={pending !== null}>{pending === 'scan' ? 'Connecting…' : 'Scan QR code'}</button>
             <button type="button" className="secondary-button" onClick={() => void pairByCode()} disabled={pending !== null}>Pair with a code</button>
           </div>
         )}

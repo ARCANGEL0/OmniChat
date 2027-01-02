@@ -1,13 +1,22 @@
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { SetupScreen } from '../src/phone/screens/SetupScreen';
+import type { QrScannerProps } from '../src/phone/components/QrScanner';
 import { PhoneApp } from '../src/phone/PhoneApp';
 import { connectionStatus, type Connection } from '../src/phone/connectionStatus';
 
 const CODE = 'MRSW-MZ3I-NFVG-W3DN-NZXX-A4LS';
 const never = () => new Promise<void>(() => undefined);
+
+/** Stands in for the camera: reads a code at once, or says the live camera isn't available. */
+function scannerThat(result: { code: string } | 'unavailable') {
+  return function FakeScanner({ onCode, onUnavailable }: QrScannerProps) {
+    useEffect(() => { if (result === 'unavailable') onUnavailable(); else onCode(result.code); }, []);
+    return <p>Camera</p>;
+  };
+}
 
 describe('pairing setup', () => {
   it('pairs with a code shown on the phone', () => {
@@ -57,15 +66,22 @@ describe('pairing setup', () => {
     expect(onPairByCode.mock.calls[0][0]).toMatch(/^([A-Z2-7]{4}-){5}[A-Z2-7]{4}$/);
   });
 
-  it('pairs with a scanned code', async () => {
+  it('scans live and pairs as soon as the code is read', async () => {
     const onPair = vi.fn().mockResolvedValue(undefined);
-    render(<SetupScreen onPair={onPair} onPairByCode={vi.fn()} onDemo={vi.fn()} onScan={async () => 'omnichat-pair:v1:CODE'} />);
+    render(<SetupScreen onPair={onPair} onPairByCode={vi.fn()} onDemo={vi.fn()} LiveScanner={scannerThat({ code: 'omnichat-pair:v1:CODE' })} />);
     fireEvent.click(screen.getByRole('button', { name: /scan qr code/i }));
     await waitFor(() => expect(onPair).toHaveBeenCalledWith('omnichat-pair:v1:CODE'));
   });
 
-  it('explains a scan that found no code', async () => {
-    render(<SetupScreen onPair={vi.fn()} onPairByCode={vi.fn()} onDemo={vi.fn()} onScan={async () => undefined} />);
+  it('takes a photo instead when the live camera is not available', async () => {
+    const onPair = vi.fn().mockResolvedValue(undefined);
+    render(<SetupScreen onPair={onPair} onPairByCode={vi.fn()} onDemo={vi.fn()} LiveScanner={scannerThat('unavailable')} scanPhoto={async () => 'omnichat-pair:v1:CODE'} />);
+    fireEvent.click(screen.getByRole('button', { name: /scan qr code/i }));
+    await waitFor(() => expect(onPair).toHaveBeenCalledWith('omnichat-pair:v1:CODE'));
+  });
+
+  it('explains a photo that had no code in it', async () => {
+    render(<SetupScreen onPair={vi.fn()} onPairByCode={vi.fn()} onDemo={vi.fn()} LiveScanner={scannerThat('unavailable')} scanPhoto={async () => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: /scan qr code/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No pairing code found. Hold the phone steady with the whole code in view.');
   });
