@@ -43,7 +43,7 @@
   "supported_languages": [
     "en"
   ],
-  "version": "0.5.1",
+  "version": "0.5.2",
   "tagline": "Every Beeper network, beautifully organized on G2",
   "description": "OmniChat brings every Beeper network to your phone and Even G2, with each account in its own workspace. Browse active and archived chats, read conversations with photos, voice notes and files, and reply by text or voice. OmniChat Bridge on your computer connects it to your own Beeper, Desktop or Server: pair by scanning a QR code or typing a code, and messages are encrypted between your phone and your computer. Try the demo without setting anything up."
 }
