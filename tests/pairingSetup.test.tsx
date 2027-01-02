@@ -88,7 +88,8 @@ describe('pairing setup', () => {
 
   it('tells the computer side what to do', () => {
     render(<SetupScreen onPair={vi.fn()} onPairByCode={vi.fn()} onDemo={vi.fn()} />);
-    expect(screen.getByText(/extract it and run/i)).toHaveTextContent('Download OmniChat Bridge on that computer, extract it and run server.py (or double-click Start OmniChat Bridge).');
+    expect(screen.getByText(/open this address in a browser/i)).toHaveTextContent('On that computer, open this address in a browser to download OmniChat Bridge:');
+    expect(screen.getByText(/then extract the zip/i)).toHaveTextContent('Then extract the zip and run server.py (or double-click Start OmniChat Bridge).');
     expect(screen.getByText(/sign in to Beeper, then choose/i)).toHaveTextContent('In the Bridge, sign in to Beeper, then choose the same way to pair as here.');
   });
 
@@ -105,10 +106,12 @@ describe('pairing setup', () => {
     expect(screen.queryByLabelText(/beeper server url/i)).not.toBeInTheDocument();
   });
 
-  it('shows the download address to copy, not a link', () => {
+  it('shows the download address to copy, and a link to the download page', () => {
     render(<SetupScreen onPair={vi.fn()} onPairByCode={vi.fn()} onDemo={vi.fn()} />);
     expect(screen.getByLabelText('Download address')).toHaveValue('omni-relay.arcangelo.net/get');
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Open download page' });
+    expect(link).toHaveAttribute('href', 'https://omni-relay.arcangelo.net/get');
+    expect(link).toHaveAttribute('target', '_blank');
   });
 });
 

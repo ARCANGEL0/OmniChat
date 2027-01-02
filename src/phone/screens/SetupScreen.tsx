@@ -24,8 +24,10 @@ interface SetupScreenProps {
   direct?: DirectConnect;
 }
 
-// Links open in Even's in-app browser, so the download address is plain text to copy.
-const DOWNLOAD_ADDRESS = `${RELAY_ORIGIN.replace(/^https:\/\//, '')}/get`;
+// The download happens on the computer, so the short address is shown to type or copy there. The link
+// opens the same page in Even's in-app browser, to see what it is.
+const DOWNLOAD_PAGE = `${RELAY_ORIGIN}/get`;
+const DOWNLOAD_ADDRESS = DOWNLOAD_PAGE.replace(/^https:\/\//, '');
 
 const newCode = () => typedCode(createCodeSecret());
 
@@ -95,9 +97,13 @@ export function SetupScreen({ initialError = '', onPair, onPairByCode, onDemo, s
         <ol className="setup-steps">
           <li><span>On the computer that runs <strong>Beeper Desktop</strong>, turn on <strong>Settings → Integrations → Allow connections</strong>.</span></li>
           <li>
-            <span>Download <strong>OmniChat Bridge</strong> on that computer, extract it and run <strong>server.py</strong> (or double-click <strong>Start OmniChat Bridge</strong>).
+            <span>On that computer, open this address in a browser to download <strong>OmniChat Bridge</strong>:
               <textarea ref={addressRef} className="setup-address" readOnly rows={1} value={DOWNLOAD_ADDRESS} aria-label="Download address" onFocus={event => event.target.select()} />
-              <button type="button" className="quiet-button" onClick={copyAddress}>{copied ? 'Copied' : 'Copy address'}</button>
+              <span className="setup-address-actions">
+                <button type="button" className="quiet-button" onClick={copyAddress}>{copied ? 'Copied' : 'Copy address'}</button>
+                <a className="quiet-button" href={DOWNLOAD_PAGE} target="_blank" rel="noreferrer">Open download page</a>
+              </span>
+              <span className="setup-step-after">Then extract the zip and run <strong>server.py</strong> (or double-click <strong>Start OmniChat Bridge</strong>).</span>
             </span>
           </li>
           <li><span>In the Bridge, sign in to Beeper, then choose the same way to pair as here.</span></li>
